@@ -73,7 +73,8 @@ function extractFAQ(content: string): { q: string; a: string }[] {
       const question = qMatch[1].trim()
       const answerLines: string[] = []
       i++
-      while (i < lines.length && !lines[i].match(/^###/)) {
+      // 次の見出しで止める（## まとめ などの本文が最後の答えに混ざらないように）
+      while (i < lines.length && !lines[i].match(/^#{1,6}\s/)) {
         const line = lines[i].trim()
         if (line) answerLines.push(line)
         i++
