@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { todayJst } from '../../lib/jst'
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -170,11 +171,15 @@ export async function GET(req: NextRequest) {
 
   const { data: kuji } = await supabase
     .from('kuji')
-    .select('title')
+    .select('title, release_at')
     .eq('id', kujiId)
     .single()
 
   const kujiTitle = kuji?.title ?? ''
+  const today = todayJst()
+  // 発売前のくじは相場の記録に書かない（毎日の自動更新と同じ）。発売前に賞の名前が変わると、
+  // 記録が残った古い賞を消せなくなるため。
+  const released = !!kuji?.release_at && String(kuji.release_at).slice(0, 10) <= today
 
   const { data: prizes } = await supabase
     .from('prizes')
@@ -231,6 +236,18 @@ export async function GET(req: NextRequest) {
       }
       if (Object.keys(updates).length > 0) {
         await supabase.from('prizes').update(updates).eq('id', prize.id)
+      }
+
+      // 取り直した落札の値を、毎日の自動更新と同じく相場の記録にも残す（同じ日の2件目は無視）。
+      // ここで書かないと、取得日だけ新しくなって自動更新の後回しになり、よく開かれるくじほど記録が抜ける。
+      if (newAuction !== null && released) {
+        const { error: historyError } = await supabase.from('price_history').upsert(
+          { prize_id: prize.id, price: newAuction.min, recorded_at: today },
+          { onConflict: 'prize_id,recorded_at', ignoreDuplicates: true }
+        )
+        if (historyError) {
+          console.error(`price_history upsert failed (prize_id=${prize.id}):`, historyError.message)
+        }
       }
 
       return {

@@ -5,6 +5,7 @@ import { X_HANDLE, X_URL } from '../lib/siteMeta'
 export const metadata: Metadata = {
   title: 'このサイトについて',
   description: '引くたびにメルカリで後悔する。それでもやめられない。そんな経験から生まれた期待値計算ツールです。',
+  alternates: { canonical: '/about' },
 }
 
 export default function AboutPage() {
