@@ -4,8 +4,8 @@ import AffiliateAnchor from '../../components/AffiliateAnchor'
 import BuybackLink from '../../components/BuybackLink'
 import PriceTabs from './PriceTabs'
 import PriceHeading from './PriceHeading'
-import { mercariSearchUrl, surugayaKaitoriSearchUrl } from '../../lib/affiliate'
-import { buildMercariPrizeKeyword, buildSurugayaKaitoriKeyword } from '../../lib/searchKeyword'
+import { mercariSearchUrl, mercariSoldUrl } from '../../lib/affiliate'
+import { buildMercariPrizeKeyword } from '../../lib/searchKeyword'
 import { supabase } from '../../lib/supabase'
 import { freshValue, freshAuctionValue, type PriceSource } from '../../lib/priceFreshness'
 import { shortDate } from '../../lib/jst'
@@ -25,10 +25,12 @@ import { resaleBaseTitle } from '../../lib/resale'
 //
 // 発売後のくじでは「買うなら／売るなら」を切り替えられる（sellTab、2026-11-28。売る導線の案B、MEASUREMENT_PLAN.md）。
 // 売りたい人もほぼ全員このページに来るのに、売る道はページの一番下のボタン 1 つだけだった。
-// 「売るなら」は全部の賞（引いた人が多く持つのは下位賞）。賞を押すと駿河屋の買取検索が開く。
+// 「売るなら」は全部の賞（引いた人が多く持つのは下位賞）。賞を押すと、その賞のメルカリの売り切れの出品が開く。
+// 初めは駿河屋の買取検索を開いていたが、駿河屋は発売から1か月たっても多くの賞が「メールにてお見積」で値段が出ていなかった
+// （2026-11-29、カグラバチは10賞中フィギュアの2賞だけ。進撃の巨人のミカサも出ていない）。
 // 数字はヤフオクの落札価格（2026-11-29）。買う側と同じ数字だと、売る人には売られている値段しか見えないため。
 // 両方ある賞では、落札は売られている値段のおよそ8割（真ん中の値。発売90日以内の543賞、2026-11-29）。
-// 買取価格の数字はうちには載せない（駿河屋を毎日読み取ることになるため）。下に「1点ずつ（メルカリの売り切れ）」と「まとめて（宅配買取）」。
+// 下に「まとめて売る（宅配買取）」。
 
 const LAST_ONE = 'ラストワン賞'
 const NOT_TOP = [LAST_ONE, 'その他']
@@ -84,7 +86,7 @@ export default function MarketSummary({
   heading?: string
   source?: { href: string; label: string } // 相場の出どころのくじ（初回販売の相場のとき）
   pendingNote?: string // 相場がまだ無いときに出す一言。無ければ欄ごと出さない
-  sellTab?: { mercariSoldHref: string } // 渡すと「買うなら／売るなら」の切り替えを出す（発売後のくじだけ）
+  sellTab?: boolean // 「買うなら／売るなら」の切り替えを出す（発売後のくじだけ）
 }) {
   const top = prizes.filter(p => !NOT_TOP.includes(p.grade)).slice(0, TOP_COUNT)
   const lastOne = prizes.find(p => p.grade === LAST_ONE)
@@ -143,7 +145,7 @@ export default function MarketSummary({
           buyDate={buyDate}
           sellDate={soldLatest ? shortDate(soldLatest) : null}
           buy={buyPanel}
-          sell={<SellPanel prizes={sold} kujiTitle={kujiTitle} mercariSoldHref={sellTab.mercariSoldHref} pendingNote={items.length === 0 ? pendingNote : undefined} />}
+          sell={<SellPanel prizes={sold} kujiTitle={kujiTitle} pendingNote={items.length === 0 ? pendingNote : undefined} />}
           sellEventLabel={`売るなら_${kujiTitle}`}
         />
       </div>
@@ -158,16 +160,14 @@ export default function MarketSummary({
   )
 }
 
-// 「売るなら」の中身。落札価格が無い賞も行は出す（駿河屋の買取検索は数字が無くても使えるため）。
+// 「売るなら」の中身。落札価格が無い賞も行は出す（メルカリの売り切れは数字が無くても見られるため）。
 function SellPanel({
   prizes,
   kujiTitle,
-  mercariSoldHref,
   pendingNote,
 }: {
   prizes: Array<Prize & { sold: { value: number } | null }>
   kujiTitle: string
-  mercariSoldHref: string
   pendingNote?: string
 }) {
   return (
@@ -175,35 +175,24 @@ function SellPanel({
       {pendingNote && <p className="text-xs text-stone-500 mb-2">{pendingNote}</p>}
       <p className="text-[11px] text-stone-400 mb-1.5">ヤフオクで売れた値段</p>
       <div className="space-y-1.5">
-        {prizes.map((p, i) => {
-          return (
-            <AffiliateAnchor
-              key={`${p.grade}-${i}`}
-              href={surugayaKaitoriSearchUrl(buildSurugayaKaitoriKeyword(kujiTitle, p.grade, p.name))}
-              eventLabel={`売る_賞_駿河屋買取_${kujiTitle}`}
-              className="flex items-center justify-between gap-2 group"
-            >
-              {/* 「その他」の賞は、名前に「F-1賞」などが入っている */}
-              <span className="text-xs text-stone-600 truncate group-hover:text-blue-600">{p.grade === 'その他' ? p.name : `【${p.grade}】${p.name}`}</span>
-              <span className="text-sm font-bold text-stone-800 whitespace-nowrap" style={num}>
-                {p.sold ? `約¥${p.sold.value.toLocaleString()}` : '—'}<span className="text-blue-600 text-xs font-normal ml-1">↗</span>
-              </span>
-            </AffiliateAnchor>
-          )
-        })}
+        {prizes.map((p, i) => (
+          <AffiliateAnchor
+            key={`${p.grade}-${i}`}
+            href={mercariSoldUrl(buildMercariPrizeKeyword(kujiTitle, p.grade, p.name))}
+            eventLabel={`売る_賞_メルカリ売り切れ_${kujiTitle}`}
+            className="flex items-center justify-between gap-2 group"
+          >
+            {/* 「その他」の賞は、名前に「F-1賞」などが入っている */}
+            <span className="text-xs text-stone-600 truncate group-hover:text-shu">{p.grade === 'その他' ? p.name : `【${p.grade}】${p.name}`}</span>
+            <span className="text-sm font-bold text-stone-800 whitespace-nowrap" style={num}>
+              {p.sold ? `約¥${p.sold.value.toLocaleString()}` : '—'}<span className="text-shu text-xs font-normal ml-1">↗</span>
+            </span>
+          </AffiliateAnchor>
+        ))}
       </div>
-      <p className="text-[10px] text-stone-400 mt-2">賞を押すと駿河屋の買取価格が見られます【PR】</p>
+      <p className="text-[10px] text-stone-400 mt-2">賞を押すとメルカリで売れた値段が見られます【PR】</p>
       <div className="border-t border-stone-200 mt-3 pt-3">
-        <p className="text-[11px] font-black text-stone-500 mb-1.5">1点ずつ売る</p>
-        <AffiliateLink
-          href={mercariSoldHref}
-          rel="noopener noreferrer sponsored nofollow"
-          className="flex items-center gap-3 p-3 border rounded-xl bg-shu-bg border-shu text-shu press"
-          label="メルカリで売れた値段を見る【PR】"
-          sub="値付けの目安に。売り切れの出品だけを表示"
-          eventLabel={`売る_メルカリ売り切れ_${kujiTitle}`}
-        />
-        <p className="text-[11px] font-black text-stone-500 mt-3 mb-1.5">まとめて売る</p>
+        <p className="text-[11px] font-black text-stone-500 mb-1.5">まとめて売る</p>
         <BuybackLink eventLabel={`売る_フィギュア買取ネット_${kujiTitle}`} />
       </div>
     </>

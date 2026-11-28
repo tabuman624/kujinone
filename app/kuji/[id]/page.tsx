@@ -16,7 +16,7 @@ import XFollowCTA from '../../components/XFollowCTA'
 import { CalendarLink } from '../../components/CalendarLink'
 import { kujiGoogleHref, kujiIcsHref } from '../../lib/ics'
 import { buildTitleKeyword } from '../../lib/searchKeyword'
-import { mercariSearchUrl, mercariSoldUrl } from '../../lib/affiliate'
+import { mercariSearchUrl } from '../../lib/affiliate'
 import { ipSlugFor, IP_NAMES } from '../../lib/ipGroups'
 import { freshValue } from '../../lib/priceFreshness'
 import { jaFullDate, jaMonthDay, shortDate, todayJst } from '../../lib/jst'
@@ -302,7 +302,7 @@ export default async function KujiDetail({
             rowEventLabel={`相場まとめ_賞_メルカリ_${kuji.title}`}
             // 発売から1週間は相場を毎日取っているので、まだ無ければ「集計中」と出してボタンだけ置く
             pendingNote={daysBetween(kuji.release_at, today) <= PENDING_MARKET_DAYS ? '相場は集計中です。' : undefined}
-            sellTab={{ mercariSoldHref: mercariSoldUrl(searchKeyword) }}
+            sellTab
           />
         )}
         {firstSale && (
