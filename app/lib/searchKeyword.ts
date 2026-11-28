@@ -7,8 +7,10 @@
 
 const SYMBOLS_RE = /[『』「」【】〈〉《》\[\]()（）~～!！?？:：・,、。.．]/g
 
+// 「Pokémon」→「Pokemon」のようにアクセント記号だけを外す。最後に NFC で組み直す。
+// 組み直さないと「グ」「バ」が「ク＋濁点」に分かれたまま検索のリンクに入る（2026-11-28 に見つけた。メルカリ・駿河屋・Yahoo! のリンクがそうなっていた）。
 function normalizeAccents(str: string): string {
-  return str.normalize('NFD').replace(/[̀-ͯ]/g, '')
+  return str.normalize('NFD').replace(/[̀-ͯ]/g, '').normalize('NFC')
 }
 
 function cleanText(str: string): string {
