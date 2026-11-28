@@ -1,8 +1,10 @@
 import Link from 'next/link'
 import AffiliateLink from '../../components/AffiliateLink'
 import AffiliateAnchor from '../../components/AffiliateAnchor'
-import { mercariSearchUrl } from '../../lib/affiliate'
-import { buildMercariPrizeKeyword } from '../../lib/searchKeyword'
+import BuybackLink from '../../components/BuybackLink'
+import PriceTabs from './PriceTabs'
+import { mercariSearchUrl, surugayaKaitoriSearchUrl } from '../../lib/affiliate'
+import { buildMercariPrizeKeyword, buildSurugayaKaitoriKeyword } from '../../lib/searchKeyword'
 import { supabase } from '../../lib/supabase'
 import { freshValue, type PriceSource } from '../../lib/priceFreshness'
 import { shortDate } from '../../lib/jst'
@@ -19,6 +21,11 @@ import { resaleBaseTitle } from '../../lib/resale'
 // 再販売のくじは、発売前に「初回販売の相場」として元のくじの相場を同じ形で出す（2026-11、ポケモン30周年の再販売に向けて）。
 // 再販売の賞は初回と同じ品物なので、いま中古で出回っているのは初回販売の分。発売後は、そのくじ自身の相場のまとめに切り替わる。
 // 元のくじは発売から90日を過ぎると相場の自動更新が止まるため、update-prices の④で発売が近い再販売の元のくじを取り直している。
+//
+// 発売後のくじでは「買うなら／売るなら」を切り替えられる（sellTab、2026-11-28。売る導線の案B、MEASUREMENT_PLAN.md）。
+// 売りたい人もほぼ全員このページに来るのに、売る道はページの一番下のボタン 1 つだけだった。
+// 「売るなら」は全部の賞（引いた人が多く持つのは下位賞）。数字は買う側と同じ相場で、賞を押すと駿河屋の買取検索が開く。
+// 買取価格の数字はうちには載せない（駿河屋を毎日読み取ることになるため）。下に「1点ずつ（メルカリの売り切れ）」と「まとめて（宅配買取）」。
 
 const LAST_ONE = 'ラストワン賞'
 const NOT_TOP = [LAST_ONE, 'その他']
@@ -64,6 +71,7 @@ export default function MarketSummary({
   heading = '相場のまとめ / PRICE',
   source,
   pendingNote,
+  sellTab,
 }: {
   prizes: Prize[] // 賞一覧と同じ並び（sort_order 順）
   kujiTitle: string // 賞ごとのメルカリ検索のキーワードに使う
@@ -73,6 +81,7 @@ export default function MarketSummary({
   heading?: string
   source?: { href: string; label: string } // 相場の出どころのくじ（初回販売の相場のとき）
   pendingNote?: string // 相場がまだ無いときに出す一言。無ければ欄ごと出さない
+  sellTab?: { mercariSoldHref: string } // 渡すと「買うなら／売るなら」の切り替えを出す（発売後のくじだけ）
 }) {
   const top = prizes.filter(p => !NOT_TOP.includes(p.grade)).slice(0, TOP_COUNT)
   const lastOne = prizes.find(p => p.grade === LAST_ONE)
@@ -83,6 +92,43 @@ export default function MarketSummary({
 
   const latest = items.length > 0 ? items.map(p => p.fresh.updatedAt).sort().at(-1)! : null
 
+  const buyPanel = (
+    <>
+      {items.length > 0 ? (
+        <>
+          <div className="space-y-1.5">
+            {items.map((p, i) => (
+              <AffiliateAnchor
+                key={`${p.grade}-${i}`}
+                href={mercariSearchUrl(buildMercariPrizeKeyword(kujiTitle, p.grade, p.name))}
+                eventLabel={rowEventLabel}
+                className="flex items-center justify-between gap-2 group"
+              >
+                <span className="text-xs text-stone-600 truncate group-hover:text-shu">【{p.grade}】{p.name}</span>
+                <span className="text-sm font-bold text-stone-800 whitespace-nowrap" style={num}>
+                  約¥{p.fresh.value.toLocaleString()}<span className="text-shu text-xs font-normal ml-1">↗</span>
+                </span>
+              </AffiliateAnchor>
+            ))}
+          </div>
+          <p className="text-[10px] text-stone-400 mt-2">賞を押すとメルカリで探せます【PR】</p>
+        </>
+      ) : (
+        <p className="text-xs text-stone-500">{pendingNote}</p>
+      )}
+      {source && (
+        <Link href={source.href} className="inline-block mt-2 text-xs text-shu hover:underline">{source.label}</Link>
+      )}
+      <AffiliateLink
+        href={mercariHref}
+        rel="noopener noreferrer sponsored nofollow"
+        className="mt-3 flex items-center gap-3 p-3 border rounded-xl bg-shu-bg border-shu text-shu press"
+        label="メルカリで出品価格を見る【PR】"
+        eventLabel={eventLabel}
+      />
+    </>
+  )
+
   return (
     <div className="mb-6 anim-fade-up" style={{ animationDelay: '100ms' }}>
       <div className="flex items-baseline justify-between gap-2 mb-3">
@@ -90,39 +136,66 @@ export default function MarketSummary({
         {latest && <span className="text-[11px] text-stone-400" style={num}>{shortDate(latest)}時点</span>}
       </div>
       <div className="bg-stone-50 border border-stone-200 rounded-xl p-4">
-        {items.length > 0 ? (
-          <>
-            <div className="space-y-1.5">
-              {items.map((p, i) => (
-                <AffiliateAnchor
-                  key={`${p.grade}-${i}`}
-                  href={mercariSearchUrl(buildMercariPrizeKeyword(kujiTitle, p.grade, p.name))}
-                  eventLabel={rowEventLabel}
-                  className="flex items-center justify-between gap-2 group"
-                >
-                  <span className="text-xs text-stone-600 truncate group-hover:text-shu">【{p.grade}】{p.name}</span>
-                  <span className="text-sm font-bold text-stone-800 whitespace-nowrap" style={num}>
-                    約¥{p.fresh.value.toLocaleString()}<span className="text-shu text-xs font-normal ml-1">↗</span>
-                  </span>
-                </AffiliateAnchor>
-              ))}
-            </div>
-            <p className="text-[10px] text-stone-400 mt-2">賞を押すとメルカリで探せます【PR】</p>
-          </>
-        ) : (
-          <p className="text-xs text-stone-500">{pendingNote}</p>
-        )}
-        {source && (
-          <Link href={source.href} className="inline-block mt-2 text-xs text-shu hover:underline">{source.label}</Link>
-        )}
-        <AffiliateLink
-          href={mercariHref}
-          rel="noopener noreferrer sponsored nofollow"
-          className="mt-3 flex items-center gap-3 p-3 border rounded-xl bg-shu-bg border-shu text-shu press"
-          label="メルカリで出品価格を見る【PR】"
-          eventLabel={eventLabel}
-        />
+        {sellTab ? (
+          <PriceTabs
+            buy={buyPanel}
+            sell={<SellPanel prizes={prizes} kujiTitle={kujiTitle} mercariSoldHref={sellTab.mercariSoldHref} pendingNote={items.length === 0 ? pendingNote : undefined} />}
+            sellEventLabel={`売るなら_${kujiTitle}`}
+          />
+        ) : buyPanel}
       </div>
     </div>
+  )
+}
+
+// 「売るなら」の中身。相場が無い賞も行は出す（駿河屋の買取検索は相場が無くても使えるため）。
+function SellPanel({
+  prizes,
+  kujiTitle,
+  mercariSoldHref,
+  pendingNote,
+}: {
+  prizes: Prize[]
+  kujiTitle: string
+  mercariSoldHref: string
+  pendingNote?: string
+}) {
+  return (
+    <>
+      {pendingNote && <p className="text-xs text-stone-500 mb-2">{pendingNote}</p>}
+      <div className="space-y-1.5">
+        {prizes.map((p, i) => {
+          const fresh = freshValue(p)
+          return (
+            <AffiliateAnchor
+              key={`${p.grade}-${i}`}
+              href={surugayaKaitoriSearchUrl(buildSurugayaKaitoriKeyword(kujiTitle, p.grade, p.name))}
+              eventLabel={`売る_賞_駿河屋買取_${kujiTitle}`}
+              className="flex items-center justify-between gap-2 group"
+            >
+              {/* 「その他」の賞は、名前に「F-1賞」などが入っている */}
+              <span className="text-xs text-stone-600 truncate group-hover:text-blue-600">{p.grade === 'その他' ? p.name : `【${p.grade}】${p.name}`}</span>
+              <span className="text-sm font-bold text-stone-800 whitespace-nowrap" style={num}>
+                {fresh ? `約¥${fresh.value.toLocaleString()}` : '—'}<span className="text-blue-600 text-xs font-normal ml-1">↗</span>
+              </span>
+            </AffiliateAnchor>
+          )
+        })}
+      </div>
+      <p className="text-[10px] text-stone-400 mt-2">賞を押すと駿河屋の買取価格が見られます【PR】</p>
+      <div className="border-t border-stone-200 mt-3 pt-3">
+        <p className="text-[11px] font-black text-stone-500 mb-1.5">1点ずつ売る</p>
+        <AffiliateLink
+          href={mercariSoldHref}
+          rel="noopener noreferrer sponsored nofollow"
+          className="flex items-center gap-3 p-3 border rounded-xl bg-shu-bg border-shu text-shu press"
+          label="メルカリで売れた値段を見る【PR】"
+          sub="値付けの目安に。売り切れの出品だけを表示"
+          eventLabel={`売る_メルカリ売り切れ_${kujiTitle}`}
+        />
+        <p className="text-[11px] font-black text-stone-500 mt-3 mb-1.5">まとめて売る</p>
+        <BuybackLink eventLabel={`売る_フィギュア買取ネット_${kujiTitle}`} />
+      </div>
+    </>
   )
 }

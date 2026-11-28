@@ -51,3 +51,12 @@ export function buildMercariPrizeKeyword(kujiTitle: string, grade: string, prize
   const itemName = cleanText(extractItemName(prizeName))
   return ['一番くじ', titleWord, LISTED_GRADE_RE.test(grade) ? grade : '', itemName].filter(Boolean).join(' ')
 }
+
+/** 駿河屋の買取検索で賞を探すときのキーワード（作品名の先頭2語 + 賞の名前。A賞などでない賞は景品名）。 */
+// 駿河屋の買取の商品名は「六平千鉱 「一番くじ カグラバチ」 MASTERLISE B賞 フィギュア」のように、くじの名前と賞がそのまま入る。
+// 景品名まで入れると、表記の違いで目当ての賞が出ないことがあった（2026-11-28、カグラバチ B賞）。賞の名前だけなら一番上に出た。
+export function buildSurugayaKaitoriKeyword(kujiTitle: string, grade: string, prizeName: string): string {
+  const titleWords = cleanText(stripTitlePrefix(kujiTitle)).split(' ').filter(Boolean).slice(0, 2)
+  const tail = LISTED_GRADE_RE.test(grade) ? grade : cleanText(extractItemName(prizeName))
+  return ['一番くじ', ...titleWords, tail].filter(Boolean).join(' ')
+}

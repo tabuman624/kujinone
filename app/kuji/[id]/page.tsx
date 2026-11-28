@@ -16,7 +16,7 @@ import XFollowCTA from '../../components/XFollowCTA'
 import { CalendarLink } from '../../components/CalendarLink'
 import { kujiGoogleHref, kujiIcsHref } from '../../lib/ics'
 import { buildTitleKeyword } from '../../lib/searchKeyword'
-import { mercariSearchUrl } from '../../lib/affiliate'
+import { mercariSearchUrl, mercariSoldUrl } from '../../lib/affiliate'
 import { ipSlugFor, IP_NAMES } from '../../lib/ipGroups'
 import { freshValue } from '../../lib/priceFreshness'
 import { jaFullDate, jaMonthDay, shortDate, todayJst } from '../../lib/jst'
@@ -302,6 +302,7 @@ export default async function KujiDetail({
             rowEventLabel={`相場まとめ_賞_メルカリ_${kuji.title}`}
             // 発売から1週間は相場を毎日取っているので、まだ無ければ「集計中」と出してボタンだけ置く
             pendingNote={daysBetween(kuji.release_at, today) <= PENDING_MARKET_DAYS ? '相場は集計中です。' : undefined}
+            sellTab={{ mercariSoldHref: mercariSoldUrl(searchKeyword) }}
           />
         )}
         {firstSale && (
@@ -437,7 +438,6 @@ export default async function KujiDetail({
                 { href: mercariHref, label: "メルカリで相場を見る【PR】", sub: "出品価格を確認", color: "bg-shu-bg border-shu text-shu", rel: "noopener noreferrer sponsored nofollow" },
                 { href: `https://affiliate.suruga-ya.jp/modules/af/af_jump.php?user_id=5303&goods_url=https%3A%2F%2Fwww.suruga-ya.jp%2Fsearch%3Fsearch_word%3D${encodeURIComponent(searchKeyword)}`, label: "駿河屋で相場を見る【PR】", sub: "在庫あり最安値を確認", color: "bg-blue-50 border-blue-200 text-blue-600", rel: "nofollow noopener noreferrer" },
                 { href: `https://af.moshimo.com/af/c/click?a_id=5570999&p_id=1225&pc_id=1925&pl_id=18502&url=${encodeURIComponent(`https://shopping.yahoo.co.jp/search?p=${encodeURIComponent(searchKeyword)}`)}`, label: "Yahoo!ショッピングで見る【PR】", sub: "新品・中古の価格を確認", color: "bg-amber-50 border-amber-200 text-amber-600", rel: "noopener noreferrer sponsored" },
-                { href: `https://af.moshimo.com/af/c/click?a_id=5570988&p_id=54&pc_id=54&pl_id=621&url=${encodeURIComponent(`https://search.rakuten.co.jp/search/mall/${encodeURIComponent(searchKeyword)}`)}`, label: "楽天市場で見る【PR】", sub: "ポイントを使ってお得に購入", color: "bg-pink-50 border-pink-200 text-pink-600", rel: "noopener noreferrer sponsored" },
               ].map((link, i) => (
                 <AffiliateLink
                   key={link.href}
