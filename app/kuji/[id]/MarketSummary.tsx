@@ -3,10 +3,11 @@ import AffiliateLink from '../../components/AffiliateLink'
 import AffiliateAnchor from '../../components/AffiliateAnchor'
 import BuybackLink from '../../components/BuybackLink'
 import PriceTabs from './PriceTabs'
+import PriceHeading from './PriceHeading'
 import { mercariSearchUrl, surugayaKaitoriSearchUrl } from '../../lib/affiliate'
 import { buildMercariPrizeKeyword, buildSurugayaKaitoriKeyword } from '../../lib/searchKeyword'
 import { supabase } from '../../lib/supabase'
-import { freshValue, type PriceSource } from '../../lib/priceFreshness'
+import { freshValue, freshAuctionValue, type PriceSource } from '../../lib/priceFreshness'
 import { shortDate } from '../../lib/jst'
 import { resaleBaseTitle } from '../../lib/resale'
 
@@ -24,7 +25,9 @@ import { resaleBaseTitle } from '../../lib/resale'
 //
 // 発売後のくじでは「買うなら／売るなら」を切り替えられる（sellTab、2026-11-28。売る導線の案B、MEASUREMENT_PLAN.md）。
 // 売りたい人もほぼ全員このページに来るのに、売る道はページの一番下のボタン 1 つだけだった。
-// 「売るなら」は全部の賞（引いた人が多く持つのは下位賞）。数字は買う側と同じ相場で、賞を押すと駿河屋の買取検索が開く。
+// 「売るなら」は全部の賞（引いた人が多く持つのは下位賞）。賞を押すと駿河屋の買取検索が開く。
+// 数字はヤフオクの落札価格（2026-11-29）。買う側と同じ数字だと、売る人には売られている値段しか見えないため。
+// 両方ある賞では、落札は売られている値段のおよそ8割（真ん中の値。発売90日以内の543賞、2026-11-29）。
 // 買取価格の数字はうちには載せない（駿河屋を毎日読み取ることになるため）。下に「1点ずつ（メルカリの売り切れ）」と「まとめて（宅配買取）」。
 
 const LAST_ONE = 'ラストワン賞'
@@ -91,6 +94,7 @@ export default function MarketSummary({
   if (items.length === 0 && !pendingNote) return null
 
   const latest = items.length > 0 ? items.map(p => p.fresh.updatedAt).sort().at(-1)! : null
+  const buyDate = latest ? shortDate(latest) : null
 
   const buyPanel = (
     <>
@@ -129,33 +133,39 @@ export default function MarketSummary({
     </>
   )
 
+  if (sellTab) {
+    const sold = prizes.map(p => ({ ...p, sold: freshAuctionValue(p) }))
+    const soldLatest = sold.map(p => p.sold?.updatedAt).filter((d): d is string => !!d).sort().at(-1)
+    return (
+      <div className="mb-6 anim-fade-up" style={{ animationDelay: '100ms' }}>
+        <PriceTabs
+          heading={heading}
+          buyDate={buyDate}
+          sellDate={soldLatest ? shortDate(soldLatest) : null}
+          buy={buyPanel}
+          sell={<SellPanel prizes={sold} kujiTitle={kujiTitle} mercariSoldHref={sellTab.mercariSoldHref} pendingNote={items.length === 0 ? pendingNote : undefined} />}
+          sellEventLabel={`売るなら_${kujiTitle}`}
+        />
+      </div>
+    )
+  }
+
   return (
     <div className="mb-6 anim-fade-up" style={{ animationDelay: '100ms' }}>
-      <div className="flex items-baseline justify-between gap-2 mb-3">
-        <h2 className="text-xs font-black text-stone-400 tracking-wider">{heading}</h2>
-        {latest && <span className="text-[11px] text-stone-400" style={num}>{shortDate(latest)}時点</span>}
-      </div>
-      <div className="bg-stone-50 border border-stone-200 rounded-xl p-4">
-        {sellTab ? (
-          <PriceTabs
-            buy={buyPanel}
-            sell={<SellPanel prizes={prizes} kujiTitle={kujiTitle} mercariSoldHref={sellTab.mercariSoldHref} pendingNote={items.length === 0 ? pendingNote : undefined} />}
-            sellEventLabel={`売るなら_${kujiTitle}`}
-          />
-        ) : buyPanel}
-      </div>
+      <PriceHeading heading={heading} date={buyDate} />
+      <div className="bg-stone-50 border border-stone-200 rounded-xl p-4">{buyPanel}</div>
     </div>
   )
 }
 
-// 「売るなら」の中身。相場が無い賞も行は出す（駿河屋の買取検索は相場が無くても使えるため）。
+// 「売るなら」の中身。落札価格が無い賞も行は出す（駿河屋の買取検索は数字が無くても使えるため）。
 function SellPanel({
   prizes,
   kujiTitle,
   mercariSoldHref,
   pendingNote,
 }: {
-  prizes: Prize[]
+  prizes: Array<Prize & { sold: { value: number } | null }>
   kujiTitle: string
   mercariSoldHref: string
   pendingNote?: string
@@ -163,9 +173,9 @@ function SellPanel({
   return (
     <>
       {pendingNote && <p className="text-xs text-stone-500 mb-2">{pendingNote}</p>}
+      <p className="text-[11px] text-stone-400 mb-1.5">ヤフオクで売れた値段</p>
       <div className="space-y-1.5">
         {prizes.map((p, i) => {
-          const fresh = freshValue(p)
           return (
             <AffiliateAnchor
               key={`${p.grade}-${i}`}
@@ -176,7 +186,7 @@ function SellPanel({
               {/* 「その他」の賞は、名前に「F-1賞」などが入っている */}
               <span className="text-xs text-stone-600 truncate group-hover:text-blue-600">{p.grade === 'その他' ? p.name : `【${p.grade}】${p.name}`}</span>
               <span className="text-sm font-bold text-stone-800 whitespace-nowrap" style={num}>
-                {fresh ? `約¥${fresh.value.toLocaleString()}` : '—'}<span className="text-blue-600 text-xs font-normal ml-1">↗</span>
+                {p.sold ? `約¥${p.sold.value.toLocaleString()}` : '—'}<span className="text-blue-600 text-xs font-normal ml-1">↗</span>
               </span>
             </AffiliateAnchor>
           )

@@ -45,6 +45,14 @@ export function freshValue(p: PriceSource): { value: number; updatedAt: string }
   return null
 }
 
+// ヤフオクの落札価格だけを返す（くじページの「売るなら」用、2026-11-29）。売る人が知りたいのは、売られている値段より実際に売れた値段。
+// 鮮度と食い違いの条件は freshValue と同じ（落札が新しいのに freshValue が null なのは、5倍以上食い違うときだけ）。
+export function freshAuctionValue(p: PriceSource): { value: number; updatedAt: string } | null {
+  if (p.auction_price_min == null || !p.auction_price_updated_at || daysSince(p.auction_price_updated_at) > STALE_DAYS) return null
+  if (freshValue(p) == null) return null
+  return { value: p.auction_price_min, updatedAt: p.auction_price_updated_at }
+}
+
 // 鮮度を問わず「最後に取得できた相場」を取得日つきで返す（発売90日超で自動更新が止まったくじの記録表示用）。
 // 期待値の計算には使わない（freshValueだけを使う）。両方の値に取得日があり5倍以上食い違う場合は、
 // freshValueと同じくデータ不備として扱う。取得日が無い値（レガシーデータ）は日付を示せないので使わない。
