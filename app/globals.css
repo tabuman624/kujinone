@@ -60,6 +60,11 @@ body {
 .press { transition: transform 120ms ease, box-shadow 200ms ease; }
 .press:active { transform: scale(0.97); }
 
+/* A8 の広告コードをそのまま置く枠（BuybackLink）。コードには手を入れず、外側から見た目を付ける。
+   リンクの透明な面を枠いっぱいに広げて、どこを押しても開くようにする。1×1 の画像は行の中に置く */
+.a8-box a::after { content: ''; position: absolute; inset: 0; }
+.a8-box img { display: inline; }
+
 .card-hover { transition: transform 200ms ease, box-shadow 200ms ease, border-color 200ms ease; }
 .card-hover:hover { transform: translateY(-1px); }
 

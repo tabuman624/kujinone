@@ -11,6 +11,7 @@ import { topPrizeValues, type EvPrize } from './ExpectedValueSection'
 import KujiViewTracker from './KujiViewTracker'
 import MarketSummary, { loadFirstSale } from './MarketSummary'
 import AffiliateLink from '../../components/AffiliateLink'
+import BuybackLink from '../../components/BuybackLink'
 import XFollowCTA from '../../components/XFollowCTA'
 import { CalendarLink } from '../../components/CalendarLink'
 import { kujiGoogleHref, kujiIcsHref } from '../../lib/ics'
@@ -452,14 +453,10 @@ export default async function KujiDetail({
             </div>
             <div className="mt-3">
               <h2 className="text-xs font-black text-stone-400 tracking-wider mb-2">賞品を売る / SELL</h2>
-              <AffiliateLink
-                href={`https://affiliate.suruga-ya.jp/modules/af/af_jump.php?user_id=5303&goods_url=${encodeURIComponent('https://www.suruga-ya.jp/man/kaitori/kaitoritop.html')}`}
-                rel="nofollow noopener noreferrer"
-                className="flex items-center gap-3 p-3 border rounded-xl bg-green-50 border-green-200 text-green-700 press anim-fade-up"
+              <BuybackLink
+                className="anim-fade-up"
                 style={{ animationDelay: `${460 + (prizes?.length || 0) * 60}ms` }}
-                label="駿河屋に売る【PR】"
-                sub="宅配・出張買取に対応、査定無料"
-                eventLabel={`駿河屋に売る_${kuji.title}`}
+                eventLabel={`買取_フィギュア買取ネット_${kuji.title}`}
               />
             </div>
           </div>
