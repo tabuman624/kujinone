@@ -6,6 +6,7 @@ import { useSearchParams, useRouter } from "next/navigation"
 import Link from "next/link"
 import { supabase } from "../lib/supabase"
 import AffiliateLink from "../components/AffiliateLink"
+import BuybackLink from "../components/BuybackLink"
 import XIcon from "../components/XIcon"
 import { buildTitleKeyword, buildPrizeKeyword } from "../lib/searchKeyword"
 import { expectedDraws } from "../lib/ev"
@@ -298,7 +299,6 @@ function AffiliateLinks({ title }: { title: string }) {
     { href: `https://af.moshimo.com/af/c/click?a_id=5570999&p_id=1225&pc_id=1925&pl_id=18502&url=${encodeURIComponent(`https://shopping.yahoo.co.jp/search?p=${encodeURIComponent(keyword)}`)}`, label: "Yahoo!ショッピングで見る【PR】", sub: "新品・中古の価格を確認", color: "bg-amber-50 border-amber-200 text-amber-600", rel: "noopener noreferrer sponsored" },
     { href: `https://af.moshimo.com/af/c/click?a_id=5570988&p_id=54&pc_id=54&pl_id=621&url=${encodeURIComponent(`https://search.rakuten.co.jp/search/mall/${encodeURIComponent(keyword)}`)}`, label: "楽天市場で見る【PR】", sub: "ポイントを使ってお得に購入", color: "bg-pink-50 border-pink-200 text-pink-600", rel: "noopener noreferrer sponsored" },
   ]
-  const surugaKaitoriUrl = `https://affiliate.suruga-ya.jp/modules/af/af_jump.php?user_id=5303&goods_url=${encodeURIComponent('https://www.suruga-ya.jp/man/kaitori/kaitoritop.html')}`
   return (
     <div className="space-y-2">
       <h2 className="text-sm font-black text-stone-800 mb-3 anim-fade-up">相場を確認・購入する</h2>
@@ -316,14 +316,10 @@ function AffiliateLinks({ title }: { title: string }) {
       ))}
       <div className="pt-1">
         <h2 className="text-sm font-black text-stone-800 mb-3 anim-fade-up" style={{ animationDelay: '460ms' }}>賞品を売る</h2>
-        <AffiliateLink
-          href={surugaKaitoriUrl}
-          rel="nofollow noopener noreferrer"
-          className="flex items-center gap-3 p-3 border rounded-xl bg-green-50 border-green-200 text-green-700 press anim-fade-up"
+        <BuybackLink
+          className="anim-fade-up"
           style={{ animationDelay: '500ms' }}
-          label="駿河屋に売る【PR】"
-          sub="宅配・出張買取に対応、査定無料"
-          eventLabel={`駿河屋に売る_${title}`}
+          eventLabel={`買取_フィギュア買取ネット_${title}`}
         />
         <div className="mt-3 pt-3 border-t border-stone-100">
           <p className="text-xs text-stone-400 font-bold tracking-wider mb-2">売り方を詳しく知る</p>
