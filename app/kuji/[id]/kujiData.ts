@@ -1,6 +1,5 @@
 import { supabase } from '../../lib/supabase'
 import { ipSlugFor, IP_NAMES } from '../../lib/ipGroups'
-import { formatPct, type TrendResult } from '../../lib/priceTrend'
 import { monthLabel } from '../../lib/jst'
 import { resaleBaseTitle } from '../../lib/resale'
 import type { PriceSource } from '../../lib/priceFreshness'
@@ -112,16 +111,6 @@ export function isPartialLineup(grades: string[]): boolean {
 
 export function ymLabel(date: string | null): string {
   return date ? monthLabel(date.slice(0, 7)) : '発売日未定'
-}
-
-// MARKET段落用：このくじの上位賞で、頑健な変化率が出せたもの
-export function robustTrendSummary(series: { grade: string; trend: TrendResult }[]): string | null {
-  const ok = series.filter(s => s.trend.status === 'ok')
-  if (ok.length === 0) return null
-  const parts = ok.map(s => (s.trend.status === 'ok' ? `${s.grade}${formatPct(s.trend.trend.pct)}` : ''))
-  const froms = ok.map(s => (s.trend.status === 'ok' ? s.trend.trend.from : '')).sort()
-  const tos = ok.map(s => (s.trend.status === 'ok' ? s.trend.trend.to : '')).sort()
-  return `このくじの上位賞の落札相場は、${froms[0]}〜${tos[tos.length - 1]}の記録で発売後最初の3日分と直近3日分の中央値を比べると${parts.join('・')}`
 }
 
 // 再販売のくじ：発売前は、元のくじ（初回販売）の賞の相場を出す（2026-11、ポケモン30周年の再販売に向けて）。

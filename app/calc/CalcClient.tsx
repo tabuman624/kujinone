@@ -5,12 +5,22 @@ import { useEffect, useMemo, useRef, useState, Suspense } from "react"
 import { useSearchParams, useRouter } from "next/navigation"
 import Link from "next/link"
 import { supabase } from "../lib/supabase"
-import AffiliateLink from "../components/AffiliateLink"
+import AffiliateAnchor from "../components/AffiliateAnchor"
 import BuybackLink from "../components/BuybackLink"
+import GradeTag from "../components/GradeTag"
 import XIcon from "../components/XIcon"
 import { buildTitleKeyword, buildPrizeKeyword } from "../lib/searchKeyword"
 import { expectedDraws } from "../lib/ev"
-import { todayJst } from "../lib/jst"
+import { jaMonthDay, todayJst } from "../lib/jst"
+import { trackInterest } from "../lib/trackInterest"
+
+// 計算ページ（2026-12 の作り直し。キャンバス「くじページの新しい形」の計算ページと同じ見た目）。
+// 計算のしかた・相場の取り直し・注目の記録・X のシェアは前と同じ。見た目と並べ方だけを変えた。
+// - 上は墨色の帯。くじを選んでいるときは、くじの画像・名前と、総本数の＋−をここに置く。
+// - 狙いの賞を選ぶ一覧は、くじページと同じ「1つの賞を1行」に。賞を押して選び、右の＋−で残りの本数を変える。
+// - 結果は大きな数字1つ（平均○回目・約○円）。数が変わると、前の数から数え直す（カウントアップ）。
+// - 選んだ賞の相場は「お店で売られている値段」と「ヤフオクで売れた値段」を2つ並べる。
+// 楽天のボタンは、くじページ（11/28）と同じく外した。
 
 type Kuji = {
   id: number; title: string; price: number; release_at: string; image_url: string | null
@@ -19,34 +29,30 @@ type Kuji = {
 }
 type Prize = {
   id: number; name: string; grade: string; total: number
-  market_price?: number | null       // Yahoo Shopping（安定価格）
-  auction_price_min?: number | null  // ヤフオク最安
-  auction_price_max?: number | null  // ヤフオク最高
+  market_price?: number | null       // Yahoo!ショッピング（売られている値段）
+  auction_price_min?: number | null  // ヤフオクの落札（中央値）
+  auction_price_max?: number | null
 }
 type PrizeWithInput = Prize & { checked: boolean; remaining: string }
 
-const gradeColors: { [key: string]: string } = {
-  "A賞": "bg-amber-100 text-amber-800",
-  "B賞": "bg-blue-100 text-blue-700",
-  "C賞": "bg-emerald-100 text-emerald-700",
-  "D賞": "bg-purple-100 text-purple-700",
-  "E賞": "bg-stone-100 text-stone-700",
+function prefersReducedMotion(): boolean {
+  return typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
 }
 
-function useCountUp(value: number | null | undefined, duration = 700) {
-  const [n, setN] = useState(0)
-  const startRef = useRef<number | null>(null)
-  const fromRef = useRef(0)
+// 数が変わったら、前に出ていた数から新しい数まで数え直す
+function useCountUp(value: number, duration = 500) {
+  const [n, setN] = useState(value)
+  const shown = useRef(value)
   useEffect(() => {
-    if (value == null) { setN(0); return }
-    fromRef.current = 0
-    startRef.current = performance.now()
+    // 「視差効果を減らす」の人には、数え直さずにすぐ新しい数を出す
+    const ms = prefersReducedMotion() ? 0 : duration
+    const from = shown.current
+    const start = performance.now()
     let raf = 0
     const tick = (t: number) => {
-      const elapsed = t - (startRef.current || t)
-      const p = Math.min(1, elapsed / duration)
-      const eased = 1 - Math.pow(1 - p, 3)
-      const cur = fromRef.current + (value - fromRef.current) * eased
+      const p = ms === 0 ? 1 : Math.min(1, (t - start) / ms)
+      const cur = from + (value - from) * (1 - Math.pow(1 - p, 3))
+      shown.current = cur
       setN(p === 1 ? value : cur)
       if (p < 1) raf = requestAnimationFrame(tick)
     }
@@ -56,53 +62,61 @@ function useCountUp(value: number | null | undefined, duration = 700) {
   return n
 }
 
-function Stepper({ value, onChange, min = 0, max = 999 }: { value: string; onChange: (v: string) => void; min?: number; max?: number }) {
+function Stepper({ value, onChange, min = 0, max = 999, label, dark = false }: {
+  value: string; onChange: (v: string) => void; min?: number; max?: number; label: string; dark?: boolean
+}) {
   const v = parseInt(value)
   const n = isNaN(v) ? 0 : v
-  const stop = (e: React.MouseEvent) => e.stopPropagation()
+  const btn = `w-10 h-10 rounded-md text-lg leading-none flex items-center justify-center press ${dark ? "bg-[#57534E] text-white" : "bg-ground text-sumi"}`
   return (
-    <div className="inline-flex items-center bg-stone-100 rounded-lg p-0.5" onClick={stop}>
-      <button onClick={(e) => { e.stopPropagation(); onChange(String(Math.max(min, n - 1))) }} className="w-7 h-7 rounded-md bg-white shadow-sm flex items-center justify-center text-stone-700 press text-base font-bold leading-none" style={{ paddingBottom: 2 }}>−</button>
+    <span className="inline-flex items-center gap-0.5 flex-shrink-0">
+      <button type="button" aria-label={`${label}を1減らす`} onClick={() => onChange(String(Math.max(min, n - 1)))} className={btn}>−</button>
       <input
         type="number"
+        inputMode="numeric"
+        aria-label={label}
         value={value}
-        onClick={stop}
         onChange={(e) => onChange(e.target.value)}
-        className="w-10 text-center text-sm font-bold text-stone-800 bg-transparent outline-none"
-        style={{ fontVariantNumeric: "tabular-nums" }}
+        className={`w-11 text-center font-maru font-black text-base bg-transparent outline-none tabular-nums ${dark ? "text-white" : "text-sumi"}`}
       />
-      <button onClick={(e) => { e.stopPropagation(); onChange(String(Math.min(max, n + 1))) }} className="w-7 h-7 rounded-md bg-white shadow-sm flex items-center justify-center text-stone-700 press text-base font-bold leading-none" style={{ paddingBottom: 2 }}>+</button>
-    </div>
+      <button type="button" aria-label={`${label}を1増やす`} onClick={() => onChange(String(Math.min(max, n + 1)))} className={btn}>＋</button>
+    </span>
   )
 }
 
-function FormCard({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
+// 平均回数の表示。整数ならそのまま、端数があれば小数第1位まで（40.5回など）。
+function formatTimes(value: number, final: number): string {
+  return Number.isInteger(final) ? String(Math.round(value)) : value.toFixed(1)
+}
+
+function ResultCard({ lead, expected, times, detail, children }: {
+  lead: string; expected: number; times: number; detail: string; children?: React.ReactNode
+}) {
+  const animExp = useCountUp(expected, 600)
+  const animTimes = useCountUp(times, 500)
   return (
-    <div className="bg-white border border-stone-200 rounded-xl p-3.5">
-      <div className="flex items-baseline justify-between mb-2">
-        <label className="text-xs font-bold text-stone-700">{label}</label>
-        {hint && <span className="text-[10px] text-stone-400">{hint}</span>}
+    <div className="bg-white border-[1.5px] border-line rounded-lg p-4" aria-live="polite">
+      <p className="text-xs font-bold text-ink-2">{lead}</p>
+      <div className="flex items-baseline justify-between gap-3 mt-1.5">
+        <span className="font-maru font-black text-[30px] leading-tight tabular-nums">平均{formatTimes(animTimes, times)}回目</span>
+        <span className="font-maru font-black text-[22px] text-shu-ink tabular-nums whitespace-nowrap">約{Math.round(animExp).toLocaleString()}円</span>
       </div>
+      <p className="mt-1.5 text-[11px] text-ink-2 tabular-nums">{detail}</p>
       {children}
     </div>
   )
 }
 
-function EmptyResultCard({ title, hint }: { title: string; hint: string }) {
+function EmptyResult({ title, hint }: { title: string; hint: string }) {
   return (
-    <div className="bg-white border-2 border-dashed border-stone-200 rounded-2xl p-6 text-center">
-      <div className="w-10 h-10 mx-auto mb-3 rounded-full bg-stone-100 flex items-center justify-center text-stone-300 text-base">¥</div>
-      <p className="text-sm font-semibold text-stone-700 mb-1">{title}</p>
-      <p className="text-xs text-stone-400">{hint}</p>
+    <div className="bg-white border-[1.5px] border-dashed border-line rounded-lg px-4 py-6 text-center">
+      <p className="font-maru font-black text-base">{title}</p>
+      <p className="mt-1.5 text-xs text-ink-2">{hint}</p>
     </div>
   )
 }
 
-// MarketPriceSectionの賞品単位リンクは以前AffiliateLinkコンポーネントを
-// 経由しない生<a>タグだったためGA4計測から漏れていた。カードUIのAffiliateLink
-// をそのまま使うとレイアウトが崩れるため、同じイベント発火だけをここに実装する。
-// ヤフオクリンクは非アフィリエイトなので、収益クリックと混同しないよう
-// 別イベント名で計測する。
+// 相場のリンクの計測（前と同じイベント名）。ヤフオクはアフィリエイトではないので、別のイベントにする
 function trackAffiliateClick(label: string) {
   window.gtag?.('event', 'affiliate_click', { link_label: label, page_path: window.location.pathname })
 }
@@ -120,119 +134,61 @@ function buildYahooShoppingAffUrl(kujiTitle: string, prize: PrizeWithInput): str
   return `https://af.moshimo.com/af/c/click?a_id=5570999&p_id=1225&pc_id=1925&pl_id=18502&url=${encodeURIComponent(`https://shopping.yahoo.co.jp/search?p=${encodeURIComponent(keyword)}`)}`
 }
 
-function MarketPriceSection({ prizes, loading, kujiTitle }: { prizes: PrizeWithInput[], loading: boolean, kujiTitle: string }) {
-  const hasAnyData = prizes.some(p => p.market_price != null || p.auction_price_min != null)
-  const yahooAllUrl = `https://auctions.yahoo.co.jp/search/search?p=${encodeURIComponent('一番くじ ' + kujiTitle.replace(/^一番くじ\s*/, ''))}&istatus=1`
-
+function MarketPrices({ prizes, loading, kujiTitle }: { prizes: PrizeWithInput[]; loading: boolean; kujiTitle: string }) {
   if (prizes.length === 0) return null
-
+  const hasAnyData = prizes.some(p => p.market_price != null || p.auction_price_min != null)
+  const cell = "block px-2.5 py-2 bg-ground rounded-md text-sumi hover:text-shu-ink"
   return (
-    <div className="border border-stone-200 rounded-xl overflow-hidden mb-6">
-      <div className="bg-stone-50 px-4 py-2.5 flex items-center justify-between border-b border-stone-200">
-        <p className="text-xs font-black text-stone-700">二次流通の相場</p>
-        <span className="text-[10px] text-stone-400 font-bold tracking-wider">MARKET PRICE</span>
-      </div>
+    <div className="bg-white border-[1.5px] border-line rounded-lg mt-3">
+      <p className="px-3 pt-2.5 pb-2 text-xs font-bold text-ink-2">選んだ賞の相場</p>
       {loading ? (
-        <div className="px-4 py-4 flex items-center gap-2 text-stone-400">
-          <svg className="w-3.5 h-3.5 animate-spin flex-shrink-0" fill="none" viewBox="0 0 24 24">
-            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/>
-            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
-          </svg>
-          <span className="text-xs">相場を取得中...</span>
-        </div>
+        <p className="border-t border-rule px-3 py-3 text-xs text-ink-2">相場を取りに行っています…</p>
       ) : hasAnyData ? (
-        <div className="divide-y divide-stone-100">
-          {prizes.map(prize => {
-            const hasStable = prize.market_price != null
-            const hasAuction = prize.auction_price_min != null && prize.auction_price_max != null
-            if (!hasStable && !hasAuction) return null
-            return (
-              <div key={prize.id} className="px-4 py-3 flex items-start gap-3">
-                <span className={`text-xs font-bold px-1.5 py-0.5 rounded flex-shrink-0 mt-0.5 ${gradeColors[prize.grade] || "bg-stone-100 text-stone-700"}`}>
-                  {prize.grade}
-                </span>
-                <div className="flex-1 min-w-0">
-                  <p className="text-xs text-stone-700 truncate mb-1.5">{prize.name}</p>
-                  <div className="flex flex-col gap-1">
-                    {hasStable && (
-                      <div className="flex items-center justify-between">
-                        <a
-                          href={buildYahooShoppingAffUrl(kujiTitle, prize)}
-                          target="_blank"
-                          rel="noopener noreferrer sponsored"
-                          className="text-[10px] text-blue-500 font-medium hover:underline"
-                          onClick={() => trackAffiliateClick(`Yahoo! Shoppingで探す【PR】_${kujiTitle}`)}
-                        >
-                          Yahoo! Shoppingで探す【PR】
-                        </a>
-                        <span className="text-sm font-black text-emerald-600">
-                          ¥{prize.market_price!.toLocaleString()}
-                        </span>
-                      </div>
-                    )}
-                    {hasAuction && (
-                      <div className="flex items-center justify-between">
-                        <a
-                          href={buildYahooAuctionUrl(kujiTitle, prize)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-[10px] text-blue-500 font-medium hover:underline"
-                          onClick={() => trackMarketLinkClick(`ヤフオクで探す_${kujiTitle}`)}
-                        >
-                          ヤフオクで探す
-                        </a>
-                        <span className="text-sm font-black text-blue-600">
-                          ¥{prize.auction_price_min!.toLocaleString()}
-                        </span>
-                      </div>
-                    )}
-                  </div>
-                </div>
+        prizes.map(prize => {
+          if (prize.market_price == null && prize.auction_price_min == null) return null
+          return (
+            <div key={prize.id} className="border-t border-rule px-3 pt-2 pb-2.5">
+              <p className="flex items-center gap-1.5 min-w-0">
+                <GradeTag grade={prize.grade} />
+                <span className="text-[13px] font-bold truncate">{prize.name}</span>
+              </p>
+              <div className="grid grid-cols-2 gap-1.5 mt-1.5">
+                {prize.market_price != null ? (
+                  <a
+                    href={buildYahooShoppingAffUrl(kujiTitle, prize)}
+                    target="_blank"
+                    rel="noopener noreferrer sponsored"
+                    className={cell}
+                    onClick={() => trackAffiliateClick(`Yahoo! Shoppingで探す【PR】_${kujiTitle}`)}
+                  >
+                    <span className="block text-[11px] text-ink-2">お店で売られている値段</span>
+                    <span className="font-maru font-black text-[17px] tabular-nums">約¥{prize.market_price.toLocaleString()}</span>
+                  </a>
+                ) : (
+                  <span className="block px-2.5 py-2 bg-ground rounded-md text-[11px] text-ink-2">お店の値段はまだありません</span>
+                )}
+                {prize.auction_price_min != null ? (
+                  <a
+                    href={buildYahooAuctionUrl(kujiTitle, prize)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={cell}
+                    onClick={() => trackMarketLinkClick(`ヤフオクで探す_${kujiTitle}`)}
+                  >
+                    <span className="block text-[11px] text-ink-2">ヤフオクで売れた値段</span>
+                    <span className="font-maru font-black text-[17px] tabular-nums">約¥{prize.auction_price_min.toLocaleString()}</span>
+                  </a>
+                ) : (
+                  <span className="block px-2.5 py-2 bg-ground rounded-md text-[11px] text-ink-2">落札はまだありません</span>
+                )}
               </div>
-            )
-          })}
-        </div>
+            </div>
+          )
+        })
       ) : (
-        <div className="px-4 py-3 text-xs text-stone-400">相場データが見つかりませんでした</div>
+        <p className="border-t border-rule px-3 py-3 text-xs text-ink-2">相場はまだ見つかっていません。</p>
       )}
-      <div className="px-4 py-2 bg-stone-50 border-t border-stone-100">
-        <p className="text-[10px] text-stone-400">参考：ヤフオク落札相場・Yahooショッピング</p>
-      </div>
-    </div>
-  )
-}
-
-// 平均回数の表示。整数ならそのまま、端数があれば小数第1位まで（40.5回など）。
-function formatTimes(value: number, final: number): string {
-  return Number.isInteger(final) ? String(Math.round(value)) : value.toFixed(1)
-}
-
-function ResultCard({ expected, times, detail }: { expected: number; times: number; detail: string }) {
-  const animExp = useCountUp(expected, 800)
-  const animTimes = useCountUp(times, 700)
-  return (
-    <div className="border-2 border-stone-800 rounded-xl overflow-hidden mb-6 anim-result">
-      <div className="bg-stone-800 px-4 py-2.5 flex items-center justify-between">
-        <p className="text-sm font-black text-white">計算結果</p>
-        <span className="text-xs text-shu font-bold tracking-wider">RESULT</span>
-      </div>
-      <div className="p-4">
-        <div className="flex justify-between items-baseline mb-3">
-          <div>
-            <p className="text-xs text-stone-400 mb-1">期待金額</p>
-            <p className="text-3xl font-black text-stone-800" style={{ fontVariantNumeric: "tabular-nums" }}>
-              {Math.round(animExp).toLocaleString()}<span className="text-sm text-stone-500 ml-1">円</span>
-            </p>
-          </div>
-          <div className="text-right">
-            <p className="text-xs text-stone-400 mb-1">平均回数</p>
-            <p className="text-3xl font-black text-stone-800" style={{ fontVariantNumeric: "tabular-nums" }}>
-              {formatTimes(animTimes, times)}<span className="text-sm text-stone-500 ml-1">回</span>
-            </p>
-          </div>
-        </div>
-        <p className="text-xs text-stone-400">{detail}</p>
-      </div>
+      <p className="border-t border-rule px-3 pt-2 pb-2.5 text-[11px] text-ink-2">お店の値段を押すと、Yahoo!ショッピングが開きます【PR】</p>
     </div>
   )
 }
@@ -279,70 +235,65 @@ function ShareResultButton({ kujiId, kujiTitle, targetGrade, expected }: { kujiI
       href={intentUrl}
       target="_blank"
       rel="noopener noreferrer"
-      className="flex items-center justify-center gap-2 w-full py-3 mb-6 bg-shu-bg border border-shu text-shu text-sm font-black rounded-xl hover:bg-shu hover:text-white press anim-fade-up transition-colors"
+      className="flex items-center justify-center gap-2 h-11 mt-3.5 border-[1.5px] border-line rounded-md text-[13px] font-bold text-sumi hover:text-shu-ink press"
     >
       <XIcon className="w-4 h-4" />
-      結果をXでシェア
+      この結果をXでシェア
     </a>
   )
 }
 
-function AffiliateLinks({ title }: { title: string }) {
+function ShopLinks({ title }: { title: string }) {
   useEffect(() => {
-    (window as any).a8linkmgr?.({ config_id: 'xLVEUKG6qLmgP54TvR6L' })
+    (window as unknown as { a8linkmgr?: (o: { config_id: string }) => void }).a8linkmgr?.({ config_id: 'xLVEUKG6qLmgP54TvR6L' })
   }, [title])
 
   const keyword = buildTitleKeyword(title)
+  // link_label は前と同じ（「〜で相場を見る【PR】_くじの名前」）
   const links = [
-    { href: `https://px.a8.net/svt/ejp?a8mat=4B3MEQ+DIF6SA+5LNQ+5YJRM&a8ejpredirect=${encodeURIComponent(`https://jp.mercari.com/search?keyword=${encodeURIComponent(keyword)}`)}`, label: "メルカリで相場を見る【PR】", sub: "出品価格を確認", color: "bg-shu-bg border-shu text-shu", rel: "noopener noreferrer nofollow sponsored" },
-    { href: `https://affiliate.suruga-ya.jp/modules/af/af_jump.php?user_id=5303&goods_url=https%3A%2F%2Fwww.suruga-ya.jp%2Fsearch%3Fsearch_word%3D${encodeURIComponent(keyword)}`, label: "駿河屋で相場を見る【PR】", sub: "在庫あり最安値を確認", color: "bg-blue-50 border-blue-200 text-blue-600", rel: "nofollow noopener noreferrer" },
-    { href: `https://af.moshimo.com/af/c/click?a_id=5570999&p_id=1225&pc_id=1925&pl_id=18502&url=${encodeURIComponent(`https://shopping.yahoo.co.jp/search?p=${encodeURIComponent(keyword)}`)}`, label: "Yahoo!ショッピングで見る【PR】", sub: "新品・中古の価格を確認", color: "bg-amber-50 border-amber-200 text-amber-600", rel: "noopener noreferrer sponsored" },
-    { href: `https://af.moshimo.com/af/c/click?a_id=5570988&p_id=54&pc_id=54&pl_id=621&url=${encodeURIComponent(`https://search.rakuten.co.jp/search/mall/${encodeURIComponent(keyword)}`)}`, label: "楽天市場で見る【PR】", sub: "ポイントを使ってお得に購入", color: "bg-pink-50 border-pink-200 text-pink-600", rel: "noopener noreferrer sponsored" },
+    { label: "メルカリ", event: "メルカリで相場を見る【PR】", href: `https://px.a8.net/svt/ejp?a8mat=4B3MEQ+DIF6SA+5LNQ+5YJRM&a8ejpredirect=${encodeURIComponent(`https://jp.mercari.com/search?keyword=${encodeURIComponent(keyword)}`)}` },
+    { label: "駿河屋", event: "駿河屋で相場を見る【PR】", href: `https://affiliate.suruga-ya.jp/modules/af/af_jump.php?user_id=5303&goods_url=https%3A%2F%2Fwww.suruga-ya.jp%2Fsearch%3Fsearch_word%3D${encodeURIComponent(keyword)}` },
+    { label: "Yahoo!", event: "Yahoo!ショッピングで見る【PR】", href: `https://af.moshimo.com/af/c/click?a_id=5570999&p_id=1225&pc_id=1925&pl_id=18502&url=${encodeURIComponent(`https://shopping.yahoo.co.jp/search?p=${encodeURIComponent(keyword)}`)}` },
   ]
   return (
-    <div className="space-y-2">
-      <h2 className="text-sm font-black text-stone-800 mb-3 anim-fade-up">相場を確認・購入する</h2>
-      {links.map((link, i) => (
-        <AffiliateLink
-          key={link.href}
-          href={link.href}
-          rel={link.rel}
-          className={`flex items-center gap-3 p-3 border rounded-xl ${link.color} press anim-fade-up`}
-          style={{ animationDelay: `${100 + i * 90}ms` }}
-          label={link.label}
-          sub={link.sub}
-          eventLabel={`${link.label}_${title}`}
-        />
-      ))}
-      <div className="pt-1">
-        <h2 className="text-sm font-black text-stone-800 mb-3 anim-fade-up" style={{ animationDelay: '460ms' }}>賞品を売る</h2>
-        <BuybackLink
-          className="anim-fade-up"
-          style={{ animationDelay: '500ms' }}
-          eventLabel={`買取_フィギュア買取ネット_${title}`}
-        />
-        <div className="mt-3 pt-3 border-t border-stone-100">
-          <p className="text-xs text-stone-400 font-bold tracking-wider mb-2">売り方を詳しく知る</p>
-          {[
-            { href: '/blog/ichiban-kuji-sell-where', label: '駿河屋・メルカリ・ヤフオク比較と高く売るコツ' },
-            { href: '/blog/kuji-vs-mercari', label: 'メルカリ・駿河屋・ヤフオクで相場を調べる方法' },
-          ].map(item => (
-            <a key={item.href} href={item.href} className="flex items-center gap-2 py-2 border-t border-stone-100 text-xs text-stone-600 hover:text-green-700 transition-colors">
-              <span className="text-green-400">›</span>
-              {item.label}
-            </a>
+    <div className="bg-white border-[1.5px] border-line rounded-lg mt-3">
+      <div className="px-3 pt-2.5 pb-3">
+        <p className="mb-2 text-xs font-bold text-ink-2">くじ全体をお店で探す【PR】</p>
+        <div className="grid grid-cols-3 gap-1.5">
+          {links.map(l => (
+            <AffiliateAnchor key={l.label} href={l.href} eventLabel={`${l.event}_${title}`} className="flex items-center justify-center h-11 rounded-md bg-ground text-[13px] font-bold text-sumi hover:text-shu-ink">
+              {l.label}
+            </AffiliateAnchor>
           ))}
         </div>
+      </div>
+      <div className="border-t border-rule px-3 pt-2.5 pb-3">
+        <p className="mb-2 text-xs font-bold text-ink-2">まとめて売る</p>
+        <BuybackLink tone="plain" eventLabel={`買取_フィギュア買取ネット_${title}`} />
+      </div>
+      <div className="border-t border-rule px-3 py-1">
+        {[
+          { href: '/blog/ichiban-kuji-sell-where', label: '駿河屋・メルカリ・ヤフオク比較と高く売るコツ' },
+          { href: '/blog/kuji-vs-mercari', label: 'メルカリ・駿河屋・ヤフオクで相場を調べる方法' },
+        ].map(item => (
+          <Link key={item.href} href={item.href} className="flex items-center justify-between gap-2 min-h-11 text-xs text-ink-3 hover:text-shu-ink">
+            {item.label}<span aria-hidden="true" className="text-shu-ink">→</span>
+          </Link>
+        ))}
       </div>
     </div>
   )
 }
 
-function KujiIcon() {
+function Header({ back, children }: { back?: () => void; children?: React.ReactNode }) {
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" className="w-6 h-6 text-shu" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7" />
-    </svg>
+    <header className="bg-sumi text-white px-4 pt-3 pb-5">
+      {back && (
+        <button type="button" onClick={back} className="inline-flex items-center min-h-8 text-xs text-[#BDB5AF] hover:text-white">← 戻る</button>
+      )}
+      <h1 className="font-maru font-black text-2xl mt-0.5">期待値を計算する</h1>
+      {children}
+    </header>
   )
 }
 
@@ -369,76 +320,86 @@ function ManualCalc() {
   // 50・70本も選べるよう残している。
   const totalPresets = [50, 70, 80, 100]
   const pricePresets = [750, 790, 800, 850]
+  const chip = (on: boolean) => `h-9 px-3 rounded-full text-xs font-bold tabular-nums press ${on ? "bg-sumi text-white" : "bg-ground text-ink-3"}`
+  const row = "px-3.5 py-3 border-t border-rule first:border-t-0"
   return (
     <div>
-      <div className="px-6 pt-6 pb-5 bg-stone-800">
-        <p className="text-[11px] font-bold tracking-[0.18em] text-stone-400 mb-1">CALCULATOR</p>
-        <h1 className="text-2xl font-black text-white">期待値を計算</h1>
-        <p className="text-xs text-stone-400 mt-1">情報を入力して期待値を算出</p>
-      </div>
+      <Header>
+        <p className="mt-1.5 text-xs leading-relaxed text-[#D6D3D1]">目当ての賞が出るまでの、平均の回数と金額がわかります。</p>
+      </Header>
 
-      <div className="px-5 pt-5">
-        <Link href="/schedule" className="w-full text-left flex items-center gap-3 p-3.5 bg-white border border-shu-bg rounded-xl mb-5 press anim-fade-up" style={{ animationDelay: "40ms" }}>
-          <div className="w-9 h-9 bg-shu-bg rounded-lg flex items-center justify-center flex-shrink-0">
-            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="#E14B36">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.6} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+      <section className="px-4 pt-5">
+        <Link href="/schedule" className="flex items-center gap-3 p-3.5 bg-white border-[1.5px] border-line rounded-lg press hover:text-shu-ink">
+          <span aria-hidden="true" className="w-10 h-10 rounded-md bg-tag flex items-center justify-center flex-shrink-0">
+            <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="#B8331F" strokeWidth={1.8} strokeLinecap="round">
+              <rect x="4" y="5" width="16" height="15" rx="2" />
+              <path d="M8 3v4M16 3v4M4 10h16" />
             </svg>
-          </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-xs font-bold text-shu">スケジュールから選ぶと自動入力</p>
-            <p className="text-[11px] text-stone-500 mt-0.5">賞情報がそのまま入力されます</p>
-          </div>
-          <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4 text-stone-400 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-          </svg>
+          </span>
+          <span className="flex-1 min-w-0">
+            <span className="block text-[13px] font-bold">発売スケジュールから、くじを選ぶ</span>
+            <span className="block text-[11px] text-ink-2 mt-0.5">賞の一覧が入った状態で始まります。</span>
+          </span>
+          <span aria-hidden="true" className="text-shu-ink">→</span>
         </Link>
 
-        <div className="space-y-3 mb-5">
-          <FormCard label="くじの総本数" hint="箱に入っている全本数">
+        <div className="mt-3 bg-white border-[1.5px] border-line rounded-lg">
+          <div className={row}>
             <div className="flex items-center justify-between gap-3">
-              <Stepper value={manualTotal} onChange={setManualTotal} min={1} max={300} />
-              <div className="flex gap-1.5 flex-wrap">
-                {totalPresets.map(n => (
-                  <button key={n} onClick={() => setManualTotal(String(n))} className={`text-[11px] px-2.5 py-1 rounded-full press transition-colors ${manualTotal === String(n) ? "bg-stone-800 text-white" : "bg-stone-100 text-stone-600"}`} style={{ fontVariantNumeric: "tabular-nums" }}>{n}本</button>
-                ))}
-              </div>
+              <span>
+                <span className="block text-[13px] font-bold">くじの総本数</span>
+                <span className="block text-[11px] text-ink-2">箱に入っている全部の本数</span>
+              </span>
+              <Stepper label="くじの総本数" value={manualTotal} onChange={setManualTotal} min={1} max={300} />
             </div>
-          </FormCard>
-
-          <FormCard label="目当ての賞の本数" hint="狙う賞の合計">
-            <Stepper value={manualTarget} onChange={setManualTarget} min={1} max={50} />
-          </FormCard>
-
-          <FormCard label="1回の金額" hint="くじ一回あたり">
+            <div className="flex flex-wrap gap-1.5 mt-2">
+              {totalPresets.map(n => (
+                <button key={n} type="button" onClick={() => setManualTotal(String(n))} className={chip(manualTotal === String(n))}>{n}本</button>
+              ))}
+            </div>
+          </div>
+          <div className={row}>
             <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-1">
-                <Stepper value={manualPrice} onChange={setManualPrice} min={1} max={9999} />
-                <span className="text-sm font-normal text-stone-400">円</span>
-              </div>
-              <div className="flex gap-1.5 flex-wrap">
-                {pricePresets.map(p => (
-                  <button key={p} onClick={() => setManualPrice(String(p))} className={`text-xs px-3 py-1.5 rounded-full font-semibold press transition-colors ${manualPrice === String(p) ? "bg-shu text-white" : "bg-stone-100 text-stone-700"}`} style={{ fontVariantNumeric: "tabular-nums" }}>{p}円</button>
-                ))}
-              </div>
+              <span>
+                <span className="block text-[13px] font-bold">目当ての賞の本数</span>
+                <span className="block text-[11px] text-ink-2">狙う賞の合計</span>
+              </span>
+              <Stepper label="目当ての賞の本数" value={manualTarget} onChange={setManualTarget} min={1} max={50} />
             </div>
-          </FormCard>
+          </div>
+          <div className={row}>
+            <div className="flex items-center justify-between gap-3">
+              <span>
+                <span className="block text-[13px] font-bold">1回の値段</span>
+                <span className="block text-[11px] text-ink-2">円で入れる</span>
+              </span>
+              <Stepper label="1回の値段" value={manualPrice} onChange={setManualPrice} min={1} max={9999} />
+            </div>
+            <div className="flex flex-wrap gap-1.5 mt-2">
+              {pricePresets.map(p => (
+                <button key={p} type="button" onClick={() => setManualPrice(String(p))} className={chip(manualPrice === String(p))}>{p}円</button>
+              ))}
+            </div>
+          </div>
         </div>
-      </div>
+      </section>
 
-      <div className="px-5 pb-6">
+      <section aria-labelledby="result-h" className="px-4 pt-6">
+        <h2 id="result-h" className="font-maru font-black text-xl mb-2.5">結果</h2>
         {manualLive ? (
           <>
             <ResultCard
+              lead="目当ての賞が出るまで"
               expected={manualLive.expected}
               times={manualLive.times}
-              detail={`総数${manualLive.total}本 / 目当ての賞${manualLive.target}本 / ${manualLive.price}円 × ${formatTimes(manualLive.times, manualLive.times)}回`}
+              detail={`総本数${manualLive.total}本・目当ての賞${manualLive.target}本・${manualLive.price}円 × ${formatTimes(manualLive.times, manualLive.times)}回`}
             />
-            <AffiliateLinks title="一番くじ 景品" />
+            <ShopLinks title="一番くじ 景品" />
           </>
         ) : (
-          <EmptyResultCard title="情報を入力してみよう" hint="入力すると期待値がリアルタイムで表示されます" />
+          <EmptyResult title="数を入れてください" hint="入れると、すぐに結果が出ます。" />
         )}
-      </div>
+      </section>
     </div>
   )
 }
@@ -493,22 +454,10 @@ function CalcContent() {
     fetchData()
   }, [kujiId])
 
+  // 選んだときだけ「注目」を数える（くじページで画像を開いたときと同じ記録・同じ24時間の間隔）
   const toggleCheck = (id: number) => setPrizes(prev => prev.map(p => {
     if (p.id !== id) return p
-    // チェックON時のみトラッキング（24時間クールダウン・fire and forget）
-    if (!p.checked) {
-      const key = `ki_${id}`
-      const last = localStorage.getItem(key)
-      const now = Date.now()
-      if (!last || now - parseInt(last) >= 86_400_000) {
-        fetch('/api/track-interest', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ prize_id: id }),
-        })
-        localStorage.setItem(key, String(now))
-      }
-    }
+    if (!p.checked) trackInterest(id)
     return { ...p, checked: !p.checked }
   }))
   const updateRemaining = (id: number, value: string) => setPrizes(prev => prev.map(p => p.id === id ? { ...p, remaining: value } : p))
@@ -533,109 +482,118 @@ function CalcContent() {
     return { expected, times, targetCount, gradeStr: checked.map(p => p.grade).join("・") }
   }, [prizes, kuji, totalRemaining])
 
-  // ----- With selected kuji -----
+  // くじを読み込んでいる間
+  if (kujiId && !kuji) {
+    return (
+      <div>
+        <Header back={() => router.back()}>
+          <p className="mt-3 text-xs text-[#D6D3D1]">くじを読み込んでいます…</p>
+        </Header>
+      </div>
+    )
+  }
+
+  // ----- くじを選んでいるとき -----
   if (kujiId && kuji) {
     const selectedCount = prizes.filter(p => p.checked).length
     // 未発売のくじには二次流通が存在しないため、相場データを表示しない
     const isReleased = kuji.release_at <= todayJst()
+    const measured = kuji.total_count_source === 'measured'
     return (
       <div>
-        <div className="px-6 pt-6 pb-5 bg-stone-800">
-          <button onClick={() => router.back()} className="inline-flex items-center gap-1 text-xs text-stone-400 hover:text-shu mb-3 press">← 戻る</button>
-          <p className="text-[11px] font-bold tracking-[0.18em] text-stone-400 mb-1">CALCULATOR</p>
-          <h1 className="text-2xl font-black text-white">期待値を計算</h1>
-        </div>
-
-        <div className="px-5 pt-5">
-          <div className="bg-white border border-stone-200 rounded-2xl p-4 anim-fade-up" style={{ animationDelay: "40ms" }}>
-            <div className="flex items-start gap-3">
-              <div className="w-11 h-11 bg-shu-bg rounded-xl overflow-hidden flex items-center justify-center flex-shrink-0">
-                {kuji.image_url
-                  ? <Image src={kuji.image_url} alt={kuji.title} width={44} height={44} className="w-full h-full object-cover" unoptimized />
-                  : <KujiIcon />}
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-[10px] text-stone-400 tracking-[0.15em] font-bold mb-1">SELECTED</p>
-                <p className="text-sm font-black text-stone-800 leading-snug mb-2">{kuji.title}</p>
-                <div className="flex gap-1.5 flex-wrap">
-                  <span className="text-[11px] bg-stone-800 text-white px-2 py-0.5 rounded-full font-semibold" style={{ fontVariantNumeric: "tabular-nums" }}>{kuji.price}円/回</span>
-                  {kuji.total_count != null && kuji.total_count > 0 && kuji.total_count_source === 'measured' && <span className="text-[11px] bg-stone-100 text-stone-600 px-2 py-0.5 rounded-full" style={{ fontVariantNumeric: "tabular-nums" }}>全{kuji.total_count}本</span>}
-                </div>
-                <div className="mt-3 bg-stone-800 rounded-xl px-4 py-2.5 flex items-center justify-between">
-                  <span className="text-xs text-stone-400 font-bold tracking-wide">
-                    総本数
-                    {kuji.total_count_source === 'measured' && (
-                      <span className="ml-1.5 text-[9px] font-bold text-emerald-400 bg-emerald-900/40 px-1.5 py-0.5 rounded-full tracking-normal">実測</span>
-                    )}
-                  </span>
-                  <div className="flex items-center gap-1.5">
-                    <Stepper value={totalCountInput} onChange={setTotalCountInput} min={1} max={200} />
-                    <span className="text-sm font-normal text-stone-400">本</span>
-                  </div>
-                </div>
-              </div>
-            </div>
+        <Header back={() => router.back()}>
+          <div className="flex items-center gap-3 mt-3.5">
+            <span className="w-11 h-11 flex-shrink-0 rounded-md overflow-hidden bg-sumi-2">
+              {kuji.image_url && <Image src={kuji.image_url} alt="" width={44} height={44} className="w-full h-full object-cover" unoptimized />}
+            </span>
+            <span className="min-w-0">
+              <span className="block text-[15px] font-bold leading-snug">{kuji.title}</span>
+              <span className="block text-xs text-[#BDB5AF] tabular-nums">1回{kuji.price.toLocaleString()}円・{jaMonthDay(kuji.release_at)}発売</span>
+            </span>
           </div>
-          <p className="text-[11px] text-stone-400 mt-2 leading-relaxed px-1">
-            {kuji.total_count_source === 'measured'
-              ? 'ロット販売の出品情報にもとづく実測値です。店頭で異なる場合は上の数値を書き換えてください。'
-              : `※ 総本数はメーカー非公開のため、${kuji.total_count ?? 80}本と仮定して計算しています。実際の本数は店頭の半券表でご確認のうえ、上の数値を書き換えてください。`}
+          <div className="flex items-center justify-between gap-2 mt-3.5 pl-3.5 pr-2 py-2 rounded-lg bg-sumi-2">
+            <span className="text-[13px] font-bold">
+              総本数
+              <span className="ml-1.5 text-[11px] font-normal text-[#BDB5AF]">{measured ? '実測' : '仮定'}</span>
+            </span>
+            <span className="flex items-center gap-1">
+              <Stepper label="総本数" value={totalCountInput} onChange={setTotalCountInput} min={1} max={200} dark />
+              <span className="text-xs text-[#BDB5AF]">本</span>
+            </span>
+          </div>
+          <p className="mt-2 text-[11px] leading-relaxed text-[#BDB5AF]">
+            {measured ? (
+              <>ロットの出品にもとづく、実測の本数です。<br />店頭と違うときは、書き換えてください。</>
+            ) : (
+              <>総本数は公表されていないので、{kuji.total_count ?? 80}本と仮定しています。<br />店頭の半券表で分かれば、書き換えてください。</>
+            )}
           </p>
-        </div>
+        </Header>
 
-        <div className="px-5 pt-6">
-          <div className="flex items-baseline justify-between mb-3">
-            <h2 className="text-sm font-black text-stone-800">狙いの賞を選ぶ</h2>
-            <span className="text-[11px] text-stone-400">{selectedCount > 0 ? `${selectedCount}賞選択中` : "タップで選択"}</span>
+        <section aria-labelledby="pick-h" className="px-4 pt-5">
+          <div className="flex items-baseline justify-between mb-2.5">
+            <h2 id="pick-h" className="font-maru font-black text-xl">狙いの賞を選ぶ</h2>
+            <span className="text-xs text-ink-2">{selectedCount > 0 ? `${selectedCount}賞を選んでいます` : "押して選ぶ"}</span>
           </div>
-
-          <div className="space-y-2">
-            {prizes.map((prize, i) => (
-              <button
-                key={prize.id}
-                onClick={() => toggleCheck(prize.id)}
-                className={`w-full text-left flex items-center gap-3 p-3 rounded-xl press anim-fade-up transition-all ${prize.checked ? "bg-shu-bg" : "bg-white border border-stone-200"}`}
-                style={{ animationDelay: `${80 + i * 50}ms`, boxShadow: prize.checked ? "0 0 0 2px #E14B36 inset" : undefined }}
-              >
-                <div className={`w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0 transition-all ${prize.checked ? "bg-shu scale-100" : "bg-white border-2 border-stone-300 scale-95"}`}>
-                  {prize.checked && <span className="text-white text-[11px] font-black">✓</span>}
-                </div>
-                <span className={`text-xs font-bold w-8 text-center py-1 rounded ${gradeColors[prize.grade] || "bg-stone-100 text-stone-700"}`}>{prize.grade}</span>
-                <span className="flex-1 text-[13px] text-stone-800 font-medium truncate">{prize.name}</span>
-                <Stepper value={prize.remaining} onChange={v => updateRemaining(prize.id, v)} min={0} max={totalRemaining || 200} />
-              </button>
+          <div className="bg-white border-[1.5px] border-line rounded-lg overflow-hidden">
+            <div className="flex justify-between px-3 pt-2.5 pb-2 text-xs text-ink-2">
+              <span>賞</span>
+              <span className="pr-8">残りの本数</span>
+            </div>
+            {prizes.map(prize => (
+              <div key={prize.id} className={`flex items-center gap-2 pl-3 pr-2 py-1.5 border-t border-rule transition-colors ${prize.checked ? "bg-shu-bg" : ""}`}>
+                <button
+                  type="button"
+                  role="checkbox"
+                  aria-checked={prize.checked}
+                  onClick={() => toggleCheck(prize.id)}
+                  className="flex-1 min-w-0 min-h-11 flex items-center gap-2.5 text-left"
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`w-5 h-5 flex-shrink-0 rounded-full border-2 flex items-center justify-center text-[12px] font-black transition-colors ${prize.checked ? "bg-shu-fill border-shu-fill text-white" : "bg-white border-[#C9C2BB]"}`}
+                  >
+                    {prize.checked ? "✓" : ""}
+                  </span>
+                  <GradeTag grade={prize.grade} />
+                  <span className="flex-1 min-w-0 text-[13px] font-bold truncate">{prize.name}</span>
+                </button>
+                <Stepper label={`${prize.grade}の残りの本数`} value={prize.remaining} onChange={v => updateRemaining(prize.id, v)} min={0} max={totalRemaining || 200} />
+              </div>
             ))}
+            <p className="border-t border-rule px-3 pt-2.5 pb-3 text-[11px] leading-relaxed text-ink-2">
+              店頭で残りの本数を確かめて、各賞の数を直してください。<br />
+              初めの数は、賞の種類の数です。
+            </p>
           </div>
+        </section>
 
-          <div className="mt-3 mb-5 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 flex items-start gap-2">
-            <span className="text-amber-500 text-sm flex-shrink-0 mt-0.5">⚠️</span>
-            <p className="text-[11px] text-amber-800 font-medium leading-relaxed">店頭で残数を確認し、各賞の数値を更新してください。<br />初期値は賞の種類数（目安）です。</p>
-          </div>
-        </div>
-
-        <div className="px-5 pb-6">
+        <section aria-labelledby="result-h" className="px-4 pt-6">
+          <h2 id="result-h" className="font-maru font-black text-xl mb-2.5">結果</h2>
           {liveResult ? (
             <>
               <ResultCard
+                lead={`${liveResult.gradeStr}${liveResult.gradeStr.includes("・") ? "のどれかが出るまで" : "が出るまで"}`}
                 expected={liveResult.expected}
                 times={liveResult.times}
-                detail={`総本数${totalRemaining}本 / ${liveResult.gradeStr}残${liveResult.targetCount}本 / ${kuji.price}円 × ${formatTimes(liveResult.times, liveResult.times)}回`}
-              />
-              <ShareResultButton
-                kujiId={kuji.id}
-                kujiTitle={kuji.title}
-                targetGrade={liveResult.gradeStr}
-                expected={liveResult.expected}
-              />
+                detail={`総本数${totalRemaining}本・${liveResult.gradeStr}の残り${liveResult.targetCount}本・${kuji.price}円 × ${formatTimes(liveResult.times, liveResult.times)}回`}
+              >
+                <ShareResultButton
+                  kujiId={kuji.id}
+                  kujiTitle={kuji.title}
+                  targetGrade={liveResult.gradeStr}
+                  expected={liveResult.expected}
+                />
+              </ResultCard>
               {isReleased && (
-                <MarketPriceSection prizes={prizes.filter(p => p.checked)} loading={marketLoading} kujiTitle={kuji.title} />
+                <MarketPrices prizes={prizes.filter(p => p.checked)} loading={marketLoading} kujiTitle={kuji.title} />
               )}
-              <AffiliateLinks title={kuji.title} />
+              <ShopLinks title={kuji.title} />
             </>
           ) : (
-            <EmptyResultCard title="狙いの賞を選んでみよう" hint="タップした瞬間に期待値が計算されます" />
+            <EmptyResult title="狙いの賞を選んでください" hint="選ぶと、平均の回数と金額がすぐに出ます。" />
           )}
-        </div>
+        </section>
       </div>
     )
   }

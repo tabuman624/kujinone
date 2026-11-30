@@ -4,6 +4,8 @@ import { expectedDraws } from '../lib/ev'
 // 計算ページの説明（使い方・計算のしくみ・数字の見方）。サーバーで HTML に描く。
 // 旧 /howto の3ステップもここに移した（/howto は /calc へ転送）。
 // 例の数字は固定。くじのデータは使わないので、ページは静的なまま（ISR の再生成は増えない）。
+// 2026-12 の作り直し：押すと開く形（details）にした。閉じていても HTML には入っている。
+// 文は、スマホで1文が1行に収まる長さにして、文ごとに改行する。
 
 const PRICE = 800
 
@@ -14,22 +16,22 @@ const fmtTimes = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1))
 const STEPS = [
   {
     title: 'くじを選ぶ',
-    body: '発売スケジュールや各くじのページの「期待値を計算する」から開くと、1回の価格と賞の一覧が入った状態で始まります。くじを選ばずに、上の欄へ数字を入れて計算することもできます。',
+    lines: ['くじのページの「狙いの賞で計算する」から。', '値段と賞の一覧が入った状態で始まります。'],
   },
   {
-    title: '目当ての賞と残り本数を入れる',
-    body: '目当ての賞をタップして選び、店頭の半券表などで分かる残り本数を入れます。分からなければ初期値のままでも計算できます（総本数は80本の仮定、各賞は種類の数）。',
+    title: '目当ての賞と、残りの本数を入れる',
+    lines: ['目当ての賞を押して選びます。', '店頭の半券表で、残りの本数を確かめます。', 'わからなければ、初めの数のままで大丈夫。'],
   },
   {
     title: '相場と見比べる',
-    body: '結果の「期待金額」は、目当ての賞が出るまでに平均でかかる費用です。発売済みのくじなら、同じ画面にヤフオクとYahoo!ショッピングの相場も出ます。どちらも目安なので、両方を並べて考えてください。',
+    lines: ['結果の金額は、出るまでの平均の費用です。', '発売済みなら、同じ画面に相場も出ます。'],
   },
 ]
 
 const EXAMPLES = [
-  { label: '80本の中にA賞が1本', total: 80, target: 1 },
-  { label: '残り40本で、A賞がまだ1本残っている', total: 40, target: 1 },
-  { label: '80本の中にA賞1本とB賞1本（どちらか出ればよい）', total: 80, target: 2 },
+  { label: '80本の中に、A賞が1本', total: 80, target: 1 },
+  { label: '残り40本で、A賞がまだ1本', total: 40, target: 1 },
+  { label: '80本の中に、A賞とB賞が1本ずつ', total: 80, target: 2 },
 ]
 
 const RELATED = [
@@ -38,116 +40,107 @@ const RELATED = [
   { href: '/blog/ichiban-kuji-probability', label: '一番くじの確率の計算方法｜A賞〜D賞・ラストワン賞の当たる確率' },
 ]
 
-function Bullet({ children }: { children: React.ReactNode }) {
+function Fold({ id, title, children }: { id?: string; title: string; children: React.ReactNode }) {
   return (
-    <li className="flex items-start gap-2">
-      <span className="text-shu font-bold mt-0.5">•</span>
-      <span>{children}</span>
-    </li>
+    <details id={id} className="group border-t border-rule first:border-t-0 scroll-mt-4">
+      <summary className="flex items-center justify-between min-h-[52px] px-3.5 cursor-pointer list-none text-[13.5px] font-bold [&::-webkit-details-marker]:hidden">
+        {title}
+        <span aria-hidden="true" className="kj-anim text-lg text-ink-2 transition-transform duration-200 group-open:rotate-45">＋</span>
+      </summary>
+      <div className="kj-anim px-3.5 pb-4 text-[13px] leading-relaxed text-ink-3" style={{ animation: 'kjFade 240ms ease-out' }}>
+        {children}
+      </div>
+    </details>
   )
 }
 
 export default function CalcGuide() {
   return (
-    <div className="px-6 pt-2 pb-10 space-y-8 text-sm text-stone-700 leading-relaxed border-t border-stone-100">
-      <section id="howto" className="pt-6 scroll-mt-4">
-        <p className="text-[11px] font-bold tracking-[0.18em] text-stone-400 mb-1">HOW TO USE</p>
-        <h2 className="text-base font-black text-stone-800 mb-4">使い方</h2>
-        <ol className="space-y-4">
-          {STEPS.map((s, i) => (
-            <li key={s.title} className="flex items-start gap-3">
-              <span
-                className="w-7 h-7 rounded-full border-2 border-shu text-shu text-xs font-black flex items-center justify-center flex-shrink-0"
-                style={{ fontVariantNumeric: 'tabular-nums' }}
-              >
-                {i + 1}
-              </span>
-              <div className="flex-1 min-w-0">
-                <h3 className="text-sm font-black text-stone-800 mb-1">{s.title}</h3>
-                <p className="text-[13px] text-stone-600">{s.body}</p>
-              </div>
+    <section aria-label="計算について" className="px-4 pt-8 pb-10">
+      <div className="bg-white border-[1.5px] border-line rounded-lg">
+        <Fold id="howto" title="使い方">
+          <ol className="space-y-3">
+            {STEPS.map((s, i) => (
+              <li key={s.title} className="flex items-start gap-2.5">
+                <span className="w-6 h-6 flex-shrink-0 rounded-full bg-tag text-shu-ink font-maru font-black text-xs flex items-center justify-center tabular-nums">{i + 1}</span>
+                <div className="min-w-0">
+                  <h3 className="text-[13px] font-bold text-sumi">{s.title}</h3>
+                  {s.lines.map(line => <p key={line} className="text-xs text-ink-3">{line}</p>)}
+                </div>
+              </li>
+            ))}
+          </ol>
+        </Fold>
+
+        <Fold title="計算のしくみ">
+          <p>平均の回数は、次の式で求めます。</p>
+          <p className="my-2 py-2 rounded-md bg-ground text-center font-maru font-black text-shu-ink text-[13px]">（残りの総本数＋1）÷（目当ての賞の残り＋1）</p>
+          <p>金額は、この回数に1回の値段をかけたものです。</p>
+          <p>1回{PRICE}円のときの例です。</p>
+          <div className="mt-2 rounded-md border border-line overflow-hidden">
+            <table className="w-full text-xs tabular-nums">
+              <thead className="bg-ground text-ink-2">
+                <tr>
+                  <th scope="col" className="text-left font-bold px-2.5 py-1.5">箱の状態</th>
+                  <th scope="col" className="text-right font-bold px-2.5 py-1.5 whitespace-nowrap">平均</th>
+                  <th scope="col" className="text-right font-bold px-2.5 py-1.5 whitespace-nowrap">金額</th>
+                </tr>
+              </thead>
+              <tbody>
+                {EXAMPLES.map(ex => {
+                  const t = expectedDraws(ex.total, ex.target)
+                  return (
+                    <tr key={ex.label} className="border-t border-rule">
+                      <td className="px-2.5 py-2">{ex.label}</td>
+                      <td className="px-2.5 py-2 text-right font-bold text-sumi whitespace-nowrap">{fmtTimes(t)}回</td>
+                      <td className="px-2.5 py-2 text-right whitespace-nowrap">約{yen(t * PRICE)}円</td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+          <p className="mt-2">「80本に1本だから80回」とはなりません。</p>
+          <p>引いたくじは、箱に戻らないからです。</p>
+          <p>1本しかない賞なら、平均で半分ほどの回数で出ます。</p>
+          <Link href="/method" className="inline-flex items-center min-h-11 text-shu-ink hover:underline">期待値の計算方法（くわしい説明）</Link>
+        </Fold>
+
+        <Fold title="数字の見方">
+          <ul className="space-y-2.5">
+            <li>
+              <p>平均の回数は、目安です。</p>
+              <p>80本に1本の賞は、40回までに出る確率がちょうど半分です。</p>
             </li>
-          ))}
-        </ol>
-      </section>
-
-      <section>
-        <h2 className="text-base font-black text-stone-800 mb-3">計算のしくみ</h2>
-        <p>
-          平均回数は「（残りの総本数＋1）÷（目当ての賞の残り本数＋1）」で求めます。期待金額は、この回数に1回の価格をかけた金額です。1回{PRICE}円の場合の例です。
-        </p>
-        <div className="mt-3 border border-stone-200 rounded-xl overflow-hidden bg-white">
-          <table className="w-full text-[13px]">
-            <thead className="bg-stone-50 text-stone-500 text-xs">
-              <tr>
-                <th scope="col" className="text-left font-bold px-3 py-2">箱の状態</th>
-                <th scope="col" className="text-right font-bold px-3 py-2 whitespace-nowrap">平均回数</th>
-                <th scope="col" className="text-right font-bold px-3 py-2 whitespace-nowrap">期待金額</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-stone-100">
-              {EXAMPLES.map((ex) => {
-                const t = expectedDraws(ex.total, ex.target)
-                return (
-                  <tr key={ex.label}>
-                    <td className="px-3 py-2.5">{ex.label}</td>
-                    <td className="px-3 py-2.5 text-right font-bold text-stone-800 whitespace-nowrap" style={{ fontVariantNumeric: 'tabular-nums' }}>
-                      {fmtTimes(t)}回
-                    </td>
-                    <td className="px-3 py-2.5 text-right whitespace-nowrap" style={{ fontVariantNumeric: 'tabular-nums' }}>
-                      約{yen(t * PRICE)}円
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        </div>
-        <p className="mt-3">
-          「80本に1本だから80回」とならないのは、引いたくじが箱に戻らないからです。引くたびに残りが減っていくので、1本しかない賞なら、平均すると全体の半分ほどの回数で出ます。式のくわしい説明は
-          <Link href="/method" className="text-shu hover:underline mx-1">期待値の計算方法</Link>
-          にあります。
-        </p>
-      </section>
-
-      <section>
-        <h2 className="text-base font-black text-stone-800 mb-3">数字の見方</h2>
-        <ul className="space-y-2">
-          <Bullet>
-            平均回数は目安です。80本に1本の賞は、1回目から80回目まで、どの回で出る確率も同じです。40回までに出る確率はちょうど半分（40÷80）で、残りの半分は41回目以降に出ます。
-          </Bullet>
-          <Bullet>
-            総本数はメーカーから公表されていないため、初期値は80本と仮定しています。店頭で残り本数が分かれば、その数に書き換えてください。
-          </Bullet>
-          <Bullet>
-            複数の賞を選ぶと、「どれか1つが出るまで」の平均回数になります。選んだ賞が全部そろうまでの回数ではありません。
-          </Bullet>
-          <Bullet>
-            ラストワン賞は抽選ではなく、最後の1本を引いた人がもらえる賞なので、この計算には入りません。確実に取る費用は「残り本数×1回の価格」です（
-            <Link href="/blog/ichiban-kuji-last-one" className="text-shu hover:underline">ラストワン賞の狙い方</Link>
-            ）。
-          </Bullet>
-          <Bullet>
-            一番くじONLINEで引く場合の手順や、1回の決済で引ける回数の上限・送料は
-            <Link href="/blog/ichiban-kuji-online" className="text-shu hover:underline mx-1">一番くじオンラインのラストワン賞の狙い方と売り切れ対策</Link>
-            にまとめています。
-          </Bullet>
-        </ul>
-      </section>
-
-      <section>
-        <h2 className="text-sm font-black text-stone-800 mb-2">あわせて読む</h2>
-        <ul className="border-t border-stone-100">
-          {RELATED.map((r) => (
-            <li key={r.href}>
-              <Link href={r.href} className="flex items-center gap-2 py-2.5 border-b border-stone-100 text-[13px] text-stone-600 hover:text-shu transition-colors">
-                <span className="text-shu">›</span>
-                {r.label}
-              </Link>
+            <li>
+              <p>総本数は公表されていないので、80本と仮定しています。</p>
+              <p>店頭で残りの本数がわかれば、書き換えてください。</p>
             </li>
-          ))}
-        </ul>
-      </section>
-    </div>
+            <li>
+              <p>複数の賞を選ぶと、「どれか1つが出るまで」の回数です。</p>
+              <p>全部そろうまでの回数ではありません。</p>
+            </li>
+            <li>
+              <p>ラストワン賞は抽選ではないので、計算に入りません。</p>
+              <p>確実に取る費用は「残りの本数×1回の値段」です。</p>
+              <Link href="/blog/ichiban-kuji-last-one" className="inline-flex items-center min-h-11 text-shu-ink hover:underline">ラストワン賞の狙い方</Link>
+            </li>
+            <li>
+              <p>一番くじONLINEの手順・回数の上限・送料は、こちらです。</p>
+              <Link href="/blog/ichiban-kuji-online" className="inline-flex items-center min-h-11 text-shu-ink hover:underline">一番くじオンラインのラストワン賞の狙い方と売り切れ対策</Link>
+            </li>
+          </ul>
+        </Fold>
+      </div>
+
+      <h2 className="font-maru font-black text-lg mt-7 mb-2.5">あわせて読む</h2>
+      <div className="bg-white border-[1.5px] border-line rounded-lg">
+        {RELATED.map((r, i) => (
+          <Link key={r.href} href={r.href} className={`flex items-center justify-between gap-2 min-h-[52px] px-3.5 py-2 text-[13px] leading-snug text-sumi hover:text-shu-ink ${i > 0 ? 'border-t border-rule' : ''}`}>
+            {r.label}<span aria-hidden="true" className="text-shu-ink">→</span>
+          </Link>
+        ))}
+      </div>
+    </section>
   )
 }

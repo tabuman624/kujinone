@@ -202,3 +202,7 @@ input[type="number"] { -moz-appearance: textfield; }
 @media (prefers-reduced-motion: reduce) {
   .kj-anim { animation: none !important; transition: none !important; }
 }
+
+/* 作り直したページの日本語の文：文節の切れ目で改行し、行の終わりに1文字だけ残るのを避ける（対応するブラウザだけ。
+   iPhone の Safari など未対応のブラウザのために、説明の文は1行に収まる長さで書く）。2026-12 */
+.kj-text { word-break: auto-phrase; text-wrap: pretty; }

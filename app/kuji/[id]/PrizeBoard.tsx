@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import Image from 'next/image'
 import AffiliateAnchor from '../../components/AffiliateAnchor'
+import GradeTag from '../../components/GradeTag'
 import { fetchInterestCounts } from '../../lib/liveCounts'
 import { trackInterest } from '../../lib/trackInterest'
 
@@ -32,23 +33,9 @@ export type BoardPrize = {
 
 type Tab = 'buy' | 'sell'
 
-const LAST_ONE = 'ラストワン賞'
-
 function formatTrend(pct: number): string {
   if (pct === 0) return '±0%'
   return pct > 0 ? `▲${pct}%` : `▼${Math.abs(pct)}%`
-}
-
-function GradeTag({ grade }: { grade: string }) {
-  const last = grade === LAST_ONE
-  return (
-    <span
-      className={`relative inline-block flex-shrink-0 font-maru font-black text-[11px] leading-none pl-3 pr-1.5 py-[3px] rounded-[3px] ${last ? 'bg-sumi text-white' : 'bg-tag text-shu-ink'}`}
-    >
-      <span aria-hidden="true" className="absolute left-1 top-1.5 w-1 h-1 rounded-full bg-white" />
-      {grade}
-    </span>
-  )
 }
 
 export default function PrizeBoard({
@@ -281,7 +268,7 @@ export default function PrizeBoard({
           {sell ? (
             prizes.some(p => p.trend != null) && <p>▲▼＝発売直後の3日から、直近の3日までの動き</p>
           ) : (
-            hasInterest && <p>朱の線{showShare ? 'と％' : ''}＝注目（画像を開いた数と、計算で狙う賞に選んだ数の割合）</p>
+            hasInterest && <p>赤い線{showShare ? 'と％' : ''}＝注目の多さ</p>
           )}
         </div>
 

@@ -5,7 +5,7 @@ import CalcGuide from './CalcGuide'
 // 以前はページ全体がブラウザ描画で、HTML には「読み込み中...」しか入っていなかった。
 export default function CalcPage() {
   return (
-    <main style={{ background: '#fafafa' }}>
+    <main className="kj-text bg-ground">
       <CalcClient />
       <CalcGuide />
     </main>

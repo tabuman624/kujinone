@@ -2,35 +2,13 @@
 import { useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
+import GradeTag from '../../components/GradeTag'
 
-const gradeColors: { [key: string]: string } = {
-  'A賞': 'bg-amber-100 text-amber-800',
-  'B賞': 'bg-blue-100 text-blue-700',
-  'C賞': 'bg-emerald-100 text-emerald-700',
-  'D賞': 'bg-purple-100 text-purple-700',
-  'E賞': 'bg-stone-100 text-stone-700',
-}
-
-// 1〜3位だけ金銀銅の丸バッジにし、4位以降は従来通りの地味な数字のまま。
-// 行全体や枠を装飾すると煩雑になるため、変化させる面積を数字バッジだけに絞る。
-const rankBadgeColors = ['bg-amber-400', 'bg-stone-400', 'bg-orange-700']
-function RankBadge({ i }: { i: number }) {
-  if (i < 3) {
-    return (
-      <span
-        className={`w-6 h-6 rounded-full text-white text-xs font-black flex items-center justify-center flex-shrink-0 ${rankBadgeColors[i]}`}
-        style={{ fontVariantNumeric: 'tabular-nums' }}
-      >
-        {i + 1}
-      </span>
-    )
-  }
-  return (
-    <span className="text-sm font-black text-stone-300 w-6 text-center flex-shrink-0" style={{ fontVariantNumeric: 'tabular-nums' }}>
-      {i + 1}
-    </span>
-  )
-}
+// 人気ランキングの3つの一覧（2026-12 の作り直し。キャンバス「くじページの新しい形」のランキング）。
+// - タブは、選んだタブと下の一覧が1枚の紙につながる形（くじページと同じ）。
+// - 動き（globals.css の kj-）：タブを切り替えると行が上から順にめくれ、各行の下の赤い線が伸び、
+//   1位の札に判子が押される。最初に開いたときも線と判子は1回動く。「視差効果を減らす」の人には出さない。
+// データはサーバーで1日1回作る（page.tsx）。
 
 export type PopularPrizeRankingItem = {
   id: number
@@ -63,169 +41,191 @@ export type UpcomingRankingItem = {
   viewCount: number
 }
 
+type Tab = 'weekly' | 'popular' | 'upcoming'
+
+const TABS: { id: Tab; label: string }[] = [
+  { id: 'weekly', label: '週間急上昇' },
+  { id: 'popular', label: '人気の賞' },
+  { id: 'upcoming', label: '発売前の注目' },
+]
+
+type Row = {
+  key: number
+  href: string
+  image: string | null
+  imageLabel: string
+  grade?: string
+  title: string
+  sub: string
+  value: string
+  valueSub: string
+  ratio: number // 赤い線の長さ（1位を1とする）
+}
+
+function shortDate(date: string): string {
+  return `${Number(date.slice(5, 7))}/${Number(date.slice(8, 10))}`
+}
+
+function RankMark({ i, stampAnim }: { i: number; stampAnim: string }) {
+  // 1位は朱の札に判子のように押す。2・3位は薄い朱の札、4位から下は数字だけ
+  if (i === 0) {
+    return (
+      <span
+        className="kj-anim relative w-9 flex-shrink-0 rounded-[3px] bg-shu-fill text-white text-center font-maru font-black text-sm leading-none py-1.5 pl-1"
+        style={{ animation: stampAnim }}
+      >
+        <span aria-hidden="true" className="absolute left-1 top-1/2 -mt-0.5 w-1 h-1 rounded-full bg-white" />
+        1位
+      </span>
+    )
+  }
+  if (i < 3) {
+    return (
+      <span className="relative w-9 flex-shrink-0 rounded-[3px] bg-tag text-shu-ink text-center font-maru font-black text-sm leading-none py-1.5 pl-1">
+        <span aria-hidden="true" className="absolute left-1 top-1/2 -mt-0.5 w-1 h-1 rounded-full bg-white" />
+        {i + 1}位
+      </span>
+    )
+  }
+  return <span className="w-9 flex-shrink-0 text-center font-maru font-black text-sm text-ink-2 tabular-nums">{i + 1}位</span>
+}
+
 export default function RankingTabs({
   popularPrizeRanking,
   weeklyRanking,
   upcomingRanking,
+  today,
 }: {
   popularPrizeRanking: PopularPrizeRankingItem[]
   weeklyRanking: WeeklyRankingItem[]
   upcomingRanking: UpcomingRankingItem[]
+  today: string
 }) {
-  const [tab, setTab] = useState<'weekly' | 'popular' | 'upcoming'>('weekly')
-  const maxCount = Math.max(1, ...popularPrizeRanking.map(r => r.checkCount))
-  const maxDelta = Math.max(1, ...weeklyRanking.map(r => r.delta))
-  const maxViewCount = Math.max(1, ...upcomingRanking.map(r => r.viewCount))
+  const [tab, setTab] = useState<Tab>('weekly')
+  const [flips, setFlips] = useState(0)
+
+  const select = (next: Tab) => {
+    if (next === tab) return
+    setTab(next)
+    setFlips(f => f + 1)
+  }
+
+  let rows: Row[] = []
+  let lead = ''
+  let foot: string[] = []
+  if (tab === 'weekly') {
+    const max = Math.max(1, ...weeklyRanking.map(r => r.delta))
+    rows = weeklyRanking.map(r => ({
+      key: r.id,
+      href: `/kuji/${r.id}`,
+      image: r.banner_url || r.image_url,
+      imageLabel: r.title,
+      title: r.title,
+      sub: `1回${r.price.toLocaleString()}円`,
+      value: `+${r.delta.toLocaleString()}`,
+      valueSub: '今週の閲覧',
+      ratio: r.delta / max,
+    }))
+    lead = '今週、閲覧数がよく伸びたくじです。'
+    foot = ['閲覧数は、くじのねでくじのページが開かれた数です。']
+  } else if (tab === 'popular') {
+    const max = Math.max(1, ...popularPrizeRanking.map(r => r.checkCount))
+    rows = popularPrizeRanking.map(r => ({
+      key: r.id,
+      href: `/kuji/${r.kuji_id}`,
+      image: r.image_url,
+      imageLabel: `${r.grade} ${r.name}`,
+      grade: r.grade,
+      title: r.name,
+      sub: r.kujiTitle,
+      value: `${r.checkCount.toLocaleString()}回`,
+      valueSub: r.currentPrice != null ? `相場 約¥${r.currentPrice.toLocaleString()}` : '',
+      ratio: r.checkCount / max,
+    }))
+    lead = '直近30日に発売したくじの、注目の多い賞です。'
+    foot = ['注目＝画像を開いた数と、計算で狙う賞に選んだ数です。', '同じ人の同じ賞は、1日1回まで数えます。']
+  } else {
+    const max = Math.max(1, ...upcomingRanking.map(r => r.viewCount))
+    rows = upcomingRanking.map(r => {
+      const days = r.release_at ? Math.round((Date.parse(`${r.release_at}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000) : null
+      return {
+        key: r.id,
+        href: `/kuji/${r.id}`,
+        image: r.banner_url || r.image_url,
+        imageLabel: r.title,
+        title: r.title,
+        sub: r.release_at ? `${shortDate(r.release_at)}発売・1回${r.price.toLocaleString()}円` : `1回${r.price.toLocaleString()}円`,
+        value: days != null && days > 0 ? `あと${days}日` : '',
+        valueSub: `閲覧 ${r.viewCount.toLocaleString()}`,
+        ratio: r.viewCount / max,
+      }
+    })
+    lead = '発売前のくじを、閲覧数の多い順に並べています。'
+    foot = ['閲覧数は、くじのねでくじのページが開かれた数です。']
+  }
+
+  const flipName = flips === 0 ? null : flips % 2 ? 'kjFlipA' : 'kjFlipB'
+  // 判子と線は、タブを開くたびに動かす（行ごと作り直すので、名前を変えなくてもやり直される）
+  const stampAnim = 'kjStamp 420ms cubic-bezier(.3,1.4,.5,1) 650ms both'
 
   return (
-    <div>
-      <div className="flex border-b border-stone-200 px-5 sticky top-0 bg-white z-10">
-        <button
-          type="button"
-          onClick={() => setTab('weekly')}
-          className={`flex-1 py-3 text-sm font-bold border-b-2 transition-colors ${tab === 'weekly' ? 'border-shu text-shu' : 'border-transparent text-stone-400'}`}
-        >
-          週間急上昇
-        </button>
-        <button
-          type="button"
-          onClick={() => setTab('popular')}
-          className={`flex-1 py-3 text-sm font-bold border-b-2 transition-colors ${tab === 'popular' ? 'border-shu text-shu' : 'border-transparent text-stone-400'}`}
-        >
-          人気の賞
-        </button>
-        <button
-          type="button"
-          onClick={() => setTab('upcoming')}
-          className={`flex-1 py-3 text-sm font-bold border-b-2 transition-colors ${tab === 'upcoming' ? 'border-shu text-shu' : 'border-transparent text-stone-400'}`}
-        >
-          発売前注目
-        </button>
+    <section className="px-4 pt-5 pb-10">
+      <div role="tablist" aria-label="ランキングの種類" className="relative z-[1] flex gap-1">
+        {TABS.map(t => (
+          <button
+            key={t.id}
+            type="button"
+            role="tab"
+            id={`rank-tab-${t.id}`}
+            aria-selected={tab === t.id}
+            aria-controls="rank-panel"
+            onClick={() => select(t.id)}
+            className={`kj-anim flex-1 h-11 -mb-[1.5px] rounded-t-lg border-[1.5px] border-line font-maru font-black text-[13px] transition-colors ${
+              tab === t.id ? 'bg-white text-sumi border-b-white shadow-[inset_0_3px_0_var(--color-shu-fill)]' : 'bg-tab-off text-ink-2 hover:text-sumi'
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
       </div>
 
-      {tab === 'weekly' && (
-        <div className="px-5 py-6 space-y-2">
-          {weeklyRanking.length === 0 && (
-            <p className="text-sm text-stone-400 text-center py-10">まだ十分なデータがありません</p>
-          )}
-          {weeklyRanking.map((r, i) => {
-            const pct = Math.max(6, Math.round((r.delta / maxDelta) * 100))
-            return (
-              <Link
-                key={r.id}
-                href={`/kuji/${r.id}`}
-                className="flex items-center gap-3 p-3 bg-white border border-stone-200 rounded-xl press hover:border-shu hover:shadow-md transition-colors anim-fade-up"
-                style={{ animationDelay: `${i * 25}ms` }}
-              >
-                <RankBadge i={i} />
-                <div className="w-11 h-11 bg-shu-bg rounded-lg overflow-hidden flex items-center justify-center flex-shrink-0">
-                  {(r.banner_url || r.image_url) ? (
-                    <Image src={(r.banner_url || r.image_url) as string} alt={r.title} width={44} height={44} className="w-full h-full object-cover" unoptimized />
-                  ) : (
-                    <span className="text-shu text-[9px] font-black">くじ</span>
-                  )}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-bold text-stone-800 truncate">{r.title}</p>
-                  <p className="text-[11px] text-stone-400">{r.price}円/回</p>
-                  <div className="h-1.5 bg-stone-100 rounded-full overflow-hidden mt-1.5 mb-1" style={{ maxWidth: 160 }}>
-                    <div className="h-full bg-shu rounded-full" style={{ width: `${pct}%` }} />
-                  </div>
-                  <p className="text-[11px] text-stone-500">
-                    今週の閲覧数 <span className="font-bold text-shu">+{r.delta.toLocaleString()}</span>
-                  </p>
-                </div>
-              </Link>
-            )
-          })}
+      <div id="rank-panel" role="tabpanel" aria-labelledby={`rank-tab-${tab}`} className="bg-white border-[1.5px] border-line rounded-b-lg">
+        <p className="px-3 pt-2.5 pb-2 text-xs text-ink-2">{lead}</p>
+        {rows.length === 0 && <p className="border-t border-rule px-3 py-8 text-center text-sm text-ink-2">まだ十分なデータがありません。</p>}
+        {rows.map((r, i) => (
+          <Link
+            key={`${tab}-${r.key}`}
+            href={r.href}
+            className="relative flex items-center gap-2.5 min-h-[62px] px-3 py-2 border-t border-rule text-sumi hover:bg-ground"
+          >
+            <RankMark i={i} stampAnim={stampAnim} />
+            <span className="w-11 h-11 flex-shrink-0 rounded-md overflow-hidden bg-thumb">
+              {r.image && <Image src={r.image} alt="" width={44} height={44} className="w-full h-full object-cover" unoptimized />}
+            </span>
+            <span
+              className="kj-anim flex-1 min-w-0"
+              style={flipName ? { animation: `${flipName} 380ms cubic-bezier(.2,.7,.3,1) ${Math.min(i, 12) * 30}ms both` } : undefined}
+            >
+              {r.grade && <GradeTag grade={r.grade} />}
+              <span className="block mt-0.5 text-[13px] font-bold leading-snug truncate">{r.title}</span>
+              <span className="block text-[11px] text-ink-2 truncate tabular-nums">{r.sub}</span>
+            </span>
+            <span className="flex-shrink-0 text-right">
+              <span className="block font-maru font-black text-[15px] tabular-nums">{r.value}</span>
+              {r.valueSub && <span className="block text-[10px] text-ink-2 tabular-nums">{r.valueSub}</span>}
+            </span>
+            <span
+              aria-hidden="true"
+              className="kj-anim absolute left-0 -bottom-px h-[3px] bg-shu-fill origin-left opacity-85"
+              style={{ width: `${Math.max(4, Math.round(r.ratio * 100))}%`, animation: `kjGrow 700ms cubic-bezier(.2,.8,.2,1) ${200 + Math.min(i, 12) * 45}ms both` }}
+            />
+          </Link>
+        ))}
+        <div className="border-t border-rule px-3 pt-2.5 pb-3 text-[11px] leading-relaxed text-ink-2">
+          {foot.map(line => <p key={line}>{line}</p>)}
+          {rows.length > 0 && <p>赤い線＝1位とくらべた多さ</p>}
         </div>
-      )}
-
-      {tab === 'popular' && (
-        <div className="px-5 py-6 space-y-2">
-          {popularPrizeRanking.length === 0 && (
-            <p className="text-sm text-stone-400 text-center py-10">まだ十分なデータがありません</p>
-          )}
-          {popularPrizeRanking.map((r, i) => {
-            const pct = Math.max(6, Math.round((r.checkCount / maxCount) * 100))
-            return (
-              <Link
-                key={r.id}
-                href={`/kuji/${r.kuji_id}`}
-                className="flex items-center gap-3 p-3 bg-white border border-stone-200 rounded-xl press hover:border-shu hover:shadow-md transition-colors anim-fade-up"
-                style={{ animationDelay: `${i * 25}ms` }}
-              >
-                <RankBadge i={i} />
-                <div className="w-11 h-11 bg-shu-bg rounded-lg overflow-hidden flex items-center justify-center flex-shrink-0">
-                  {r.image_url ? (
-                    <Image src={r.image_url} alt={r.name} width={44} height={44} className="w-full h-full object-cover" unoptimized />
-                  ) : (
-                    <span className="text-shu text-xs font-black">{r.grade}</span>
-                  )}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-1.5 mb-0.5">
-                    <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded whitespace-nowrap flex-shrink-0 ${gradeColors[r.grade] || 'bg-stone-100 text-stone-700'}`}>{r.grade}</span>
-                    <p className="text-[11px] text-stone-400 truncate min-w-0">{r.kujiTitle}</p>
-                  </div>
-                  <p className="text-sm font-bold text-stone-800 truncate">{r.name}</p>
-                  <div className="h-1.5 bg-stone-100 rounded-full overflow-hidden mt-1.5 mb-1" style={{ maxWidth: 160 }}>
-                    <div className="h-full bg-shu rounded-full" style={{ width: `${pct}%` }} />
-                  </div>
-                  {r.currentPrice != null && (
-                    <p className="text-[11px] text-stone-500">
-                      相場 <span className="font-bold text-shu">¥{r.currentPrice.toLocaleString()}〜</span>
-                      {r.priceUpdatedAt && (
-                        <span className="text-stone-400">（{new Date(r.priceUpdatedAt).toLocaleDateString('ja-JP', { month: 'numeric', day: 'numeric' })}時点）</span>
-                      )}
-                    </p>
-                  )}
-                </div>
-              </Link>
-            )
-          })}
-        </div>
-      )}
-
-      {tab === 'upcoming' && (
-        <div className="px-5 py-6 space-y-2">
-          {upcomingRanking.length === 0 && (
-            <p className="text-sm text-stone-400 text-center py-10">まだ十分なデータがありません</p>
-          )}
-          {upcomingRanking.map((r, i) => {
-            const pct = Math.max(6, Math.round((r.viewCount / maxViewCount) * 100))
-            return (
-              <Link
-                key={r.id}
-                href={`/kuji/${r.id}`}
-                className="flex items-center gap-3 p-3 bg-white border border-stone-200 rounded-xl press hover:border-shu hover:shadow-md transition-colors anim-fade-up"
-                style={{ animationDelay: `${i * 25}ms` }}
-              >
-                <RankBadge i={i} />
-                <div className="w-11 h-11 bg-shu-bg rounded-lg overflow-hidden flex items-center justify-center flex-shrink-0">
-                  {(r.banner_url || r.image_url) ? (
-                    <Image src={(r.banner_url || r.image_url) as string} alt={r.title} width={44} height={44} className="w-full h-full object-cover" unoptimized />
-                  ) : (
-                    <span className="text-shu text-[9px] font-black">くじ</span>
-                  )}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-bold text-stone-800 truncate">{r.title}</p>
-                  <p className="text-[11px] text-stone-400">
-                    {r.release_at && `${new Date(r.release_at).toLocaleDateString('ja-JP', { month: 'numeric', day: 'numeric' })}発売予定`}
-                  </p>
-                  <div className="h-1.5 bg-stone-100 rounded-full overflow-hidden mt-1.5 mb-1" style={{ maxWidth: 160 }}>
-                    <div className="h-full bg-shu rounded-full" style={{ width: `${pct}%` }} />
-                  </div>
-                  <p className="text-[11px] text-stone-500">
-                    閲覧数 <span className="font-bold text-shu">{r.viewCount.toLocaleString()}回</span>
-                  </p>
-                </div>
-              </Link>
-            )
-          })}
-        </div>
-      )}
-    </div>
+      </div>
+    </section>
   )
 }

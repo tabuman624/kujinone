@@ -1,7 +1,9 @@
 import type { Metadata } from 'next'
 import { supabase } from '../../lib/supabase'
 import RankingTabs, { type PopularPrizeRankingItem, type WeeklyRankingItem, type UpcomingRankingItem } from './RankingTabs'
+import Link from 'next/link'
 import { todayJst } from '../../lib/jst'
+import { freshValue } from '../../lib/priceFreshness'
 
 // Vercelは再生成のたびに（内容が同じでも）ISR Writeを計上するため、再生成は1日1回に抑える。
 // 日付の切り替わり後の更新は /api/cron/revalidate-changed（毎日0時台）が行う。
@@ -51,10 +53,11 @@ export default async function WantedRankingPage() {
       // 直近発売のくじだけで「今人気の賞」を見せる。
       const releaseAt = kujiReleaseMap[prize.kuji_id]
       if (!releaseAt || releaseAt > today || releaseAt < thirtyDaysAgo) return null
-      // 現在の相場感が分かればよいので、安定価格(market_price)優先、無ければヤフオク最安値を採用する
-      // （/calc・PrizeListと同じ優先順位）。全期間の最高値ではなく「今いくらか」を見せる。
-      const currentPrice = prize.market_price ?? prize.auction_price_min
-      const priceUpdatedAt = prize.market_price != null ? prize.market_price_updated_at : prize.auction_price_updated_at
+      // 相場はくじページの「買うなら」と同じ値（freshValue：60日以内、販売価格と落札が5倍以上ずれていたら出さない）。
+      // 以前は販売価格か落札をそのまま出していて、誤って取った値も出ていた（2026-12 の作り直しで揃えた）。
+      const fresh = freshValue(prize)
+      const currentPrice = fresh?.value ?? null
+      const priceUpdatedAt = fresh?.updatedAt ?? null
       return {
         ...prize,
         checkCount: i.check_count as number,
@@ -152,16 +155,21 @@ export default async function WantedRankingPage() {
   }
 
   return (
-    <main>
+    <main className="kj-text bg-ground">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }} />
 
-      <div className="bg-stone-800 px-6 py-8 text-white">
-        <p className="text-xs font-bold tracking-widest text-stone-400 mb-1">RANKING</p>
-        <h1 className="text-xl font-black">人気ランキング</h1>
-        <p className="text-xs text-stone-400 mt-2">いま狙われているくじ・賞をチェック</p>
-      </div>
+      {/* 2026-12 の作り直し：上は墨色の帯（くじページと同じ） */}
+      <header className="bg-sumi text-white px-4 pt-3 pb-5">
+        <nav aria-label="パンくずリスト" className="flex items-center gap-1 text-[11px] text-[#BDB5AF] mb-2.5">
+          <Link href="/" className="hover:text-white">ホーム</Link>
+          <span aria-hidden="true">›</span>
+          <span className="text-[#D6D3D1]">ランキング</span>
+        </nav>
+        <h1 className="font-maru font-black text-[26px] leading-tight">人気ランキング</h1>
+        <p className="mt-1 text-[13px] text-[#D6D3D1]">いま狙われているくじと賞</p>
+      </header>
 
-      <RankingTabs popularPrizeRanking={popularPrizeRanking} weeklyRanking={weeklyRanking} upcomingRanking={upcomingRanking} />
+      <RankingTabs popularPrizeRanking={popularPrizeRanking} weeklyRanking={weeklyRanking} upcomingRanking={upcomingRanking} today={today} />
     </main>
   )
 }

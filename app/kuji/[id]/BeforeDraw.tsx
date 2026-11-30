@@ -43,17 +43,18 @@ export default function BeforeDraw({
             {lastOneMarket && breakEven != null && breakEven >= 2 && breakEven < totalCount ? (
               <>
                 <p className="mt-1 font-maru font-black text-[26px] text-shu-ink tabular-nums">残り{breakEven}本以下</p>
-                <p className="mt-1 text-xs leading-relaxed text-ink-3 tabular-nums">
-                  残りを全部引く費用（{(breakEven * price).toLocaleString()}円）が、ラストワン賞の{marketWord}（約{lastOneMarket.value.toLocaleString()}円、{shortDate(lastOneMarket.updatedAt)}時点）より安くなります。
+                <p className="mt-1 text-xs leading-relaxed text-ink-3">ここからなら、全部引く方が相場より安く取れます。</p>
+                <p className="mt-0.5 text-[11px] text-ink-2 tabular-nums">
+                  全部引く {(breakEven * price).toLocaleString()}円・{marketWord} 約{lastOneMarket.value.toLocaleString()}円（{shortDate(lastOneMarket.updatedAt)}時点）
                 </p>
               </>
             ) : lastOneMarket && breakEven != null && breakEven >= totalCount ? (
               <p className="mt-1 text-[13px] leading-relaxed text-ink-3 tabular-nums">
-                ラストワン賞の{marketWord}（約{lastOneMarket.value.toLocaleString()}円）は、全部の本数を引く費用より高い金額です。
+                {marketWord}（約{lastOneMarket.value.toLocaleString()}円）は、全部引く費用より高い金額です。
               </p>
             ) : lastOneMarket && breakEven != null && breakEven < 2 ? (
               <p className="mt-1 text-[13px] leading-relaxed text-ink-3 tabular-nums">
-                ラストワン賞の{marketWord}（約{lastOneMarket.value.toLocaleString()}円）は、{breakEven === 1 ? '最後の1本を引く費用ほどです。' : '1回の価格より低い金額です。'}
+                {marketWord}（約{lastOneMarket.value.toLocaleString()}円）は、{breakEven === 1 ? '最後の1本を引く費用ほどです。' : '1回の価格より低い金額です。'}
               </p>
             ) : (
               <>
@@ -87,14 +88,15 @@ export default function BeforeDraw({
           狙いの賞で計算する
         </Link>
         <p className="mt-2.5 text-[11px] leading-relaxed text-ink-2 tabular-nums">
-          {assumed ? <>ロット数は公表されていないため、総本数は{totalCount}本と仮定しています。<br /></> : <>このくじのロット数は{totalCount}本です。<br /></>}
-          ロット総額（全部引く費用）は{(price * totalCount).toLocaleString()}円です。
-          <Link href="/blog/ichiban-kuji-all-buy" className="text-shu-ink hover:underline ml-1">全部買いの費用と注意点</Link>
+          {assumed ? <>総本数は公表されていないので、{totalCount}本と仮定しています。</> : <>このくじのロット数は{totalCount}本です。</>}
+          <br />
+          ロット総額は{(price * totalCount).toLocaleString()}円です。
         </p>
       </div>
       <div className="flex flex-col mt-2">
         <Link href="/blog/ichiban-kuji-probability" className="flex items-center min-h-11 text-[13px] text-shu-ink hover:underline">A賞などが当たる確率の早見表</Link>
         <Link href="/blog/ichiban-kuji-last-one" className="flex items-center min-h-11 text-[13px] text-shu-ink hover:underline">ラストワン賞の狙い方</Link>
+        <Link href="/blog/ichiban-kuji-all-buy" className="flex items-center min-h-11 text-[13px] text-shu-ink hover:underline">全部買いの費用と注意点</Link>
       </div>
     </section>
   )

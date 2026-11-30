@@ -8,13 +8,14 @@ import KujiHero from './KujiHero'
 import PrizeBoard, { type BoardPrize } from './PrizeBoard'
 import BeforeDraw from './BeforeDraw'
 import { loadPrizeSeries } from './prizeSeries'
-import { loadKujiData, loadFirstSale, robustTrendSummary, daysBetween, isPartialLineup, ymLabel, MARKET_TRACKING_DAYS } from './kujiData'
+import { loadKujiData, loadFirstSale, daysBetween, isPartialLineup, ymLabel, MARKET_TRACKING_DAYS } from './kujiData'
 import AffiliateAnchor from '../../components/AffiliateAnchor'
 import BuybackLink from '../../components/BuybackLink'
 import { buildTitleKeyword, buildMercariPrizeKeyword } from '../../lib/searchKeyword'
 import { mercariSearchUrl, mercariSoldUrl } from '../../lib/affiliate'
 import { ipSlugFor, IP_NAMES } from '../../lib/ipGroups'
 import { freshValue, freshAuctionValue, lastDatedValue, lowerFreshValue } from '../../lib/priceFreshness'
+import { formatPct } from '../../lib/priceTrend'
 import { jaFullDate, jaMonthDay, shortDate, todayJst } from '../../lib/jst'
 import { INDEXED_STORE_SLUGS, storeSlugForName } from '../../lib/storeGroups'
 import { OG_BASE, X_HANDLE, X_URL } from '../../lib/siteMeta'
@@ -213,8 +214,9 @@ export default async function KujiDetail({
     // 再販売のくじは、発売前だけ初回販売の相場を出す（kujiData.ts の loadFirstSale）
     isReleased ? null : loadFirstSale({ id: Number(id), title: kuji.title, release_at: kuji.release_at }),
   ])
-  // 説明文：このくじの上の賞の頑健な変化率が出せればそれを、無ければサイト全体の集計を書く
-  const ownTrendText = robustTrendSummary(TOP_GRADES.flatMap(g => prizeSeries.filter(s => s.grade === g && s.points.length >= 3)))
+  // 相場の説明：このくじの上の賞の頑健な変化率が出せればそれを、無ければサイト全体の集計を書く
+  const ownTrends = TOP_GRADES.flatMap(g => prizeSeries.filter(s => s.grade === g && s.trend.status === 'ok'))
+    .map(s => `${s.grade} ${s.trend.status === 'ok' ? formatPct(s.trend.trend.pct) : ''}`)
   const trendById = new Map(prizeSeries.map(s => [s.id, s.trend.status === 'ok' ? s.trend.trend.pct : null]))
 
   const breadcrumbJsonLd = {
@@ -339,7 +341,7 @@ export default async function KujiDetail({
   const lastUpdated = pageLastUpdated(kuji.updated_at, prizeList as EvPrize[])
 
   return (
-    <main className="bg-ground pb-10">
+    <main className="kj-text bg-ground pb-10">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }} />
       {prizeListJsonLd && (
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(prizeListJsonLd) }} />
@@ -382,7 +384,7 @@ export default async function KujiDetail({
           <section aria-labelledby="prizes-h" className="px-4 pt-5">
             <h2 id="prizes-h" className="font-maru font-black text-xl mb-2.5">賞の一覧</h2>
             <p className="p-4 bg-white border-[1.5px] border-line rounded-lg text-sm leading-relaxed text-ink-3">
-              賞品のラインナップは、公式サイトで発表されたあと、このページに載せます。<br />
+              賞品は、公式で発表されたあとに載せます。<br />
               毎日確認しています。
             </p>
           </section>
@@ -420,10 +422,13 @@ export default async function KujiDetail({
                 })}
               </div>
               {availableStores.includes(ONLINE_STORE_NAME) && (
-                <p className="mt-2 text-xs leading-relaxed text-ink-2">
-                  一番くじONLINEで引くなら：
-                  <Link href={ONLINE_POST.href} className="text-shu-ink hover:underline">{ONLINE_POST.title}</Link>
-                </p>
+                <Link href={ONLINE_POST.href} className="flex items-center justify-between gap-2 min-h-11 mt-1.5 hover:text-shu-ink">
+                  <span className="min-w-0">
+                    <span className="block text-xs font-bold text-ink-3">一番くじONLINEで引くなら</span>
+                    <span className="block text-[11px] text-shu-ink">{ONLINE_POST.title}</span>
+                  </span>
+                  <span aria-hidden="true" className="text-shu-ink text-sm">→</span>
+                </Link>
               )}
             </div>
           )}
@@ -456,22 +461,35 @@ export default async function KujiDetail({
                 </div>
               )}
               {kujiData.series?.latest && (
-                <p className="px-3.5 pb-3 text-xs leading-relaxed text-ink-3 tabular-nums">
-                  このシリーズの最新弾：
-                  <Link href={`/kuji/${kujiData.series.latest.id}`} className="text-shu-ink hover:underline">{kujiData.series.latest.title}</Link>
-                  （{kujiData.series.latest.release_at ? `${ymLabel(kujiData.series.latest.release_at)}${kujiData.series.latest.release_at > today ? '発売予定' : '発売'}` : '発売日未定'}・1回{kujiData.series.latest.price.toLocaleString()}円）
-                </p>
+                <Link href={`/kuji/${kujiData.series.latest.id}`} className="flex items-center justify-between gap-3 mx-3.5 py-2 border-t border-rule hover:text-shu-ink">
+                  <span className="min-w-0">
+                    <span className="block text-[11px] font-bold text-shu-ink">このシリーズの最新弾</span>
+                    <span className="block text-xs font-bold truncate">{kujiData.series.latest.title}</span>
+                    <span className="block text-[11px] text-ink-2 tabular-nums">
+                      {kujiData.series.latest.release_at ? `${ymLabel(kujiData.series.latest.release_at)}${kujiData.series.latest.release_at > today ? '発売予定' : '発売'}` : '発売日未定'}・1回{kujiData.series.latest.price.toLocaleString()}円
+                    </span>
+                  </span>
+                  <span aria-hidden="true" className="text-shu-ink text-sm">→</span>
+                </Link>
               )}
             </div>
           )}
         </div>
+        {/* 相場の説明。スマホで1文が1行に収まる長さで書く（2026-12、オーナーの指摘） */}
         {isReleased && (
-          <p className="mt-3 text-xs leading-relaxed text-ink-2">
-            『{kuji.title}』の中古相場は、メルカリ・駿河屋などで確認できます。<br />
-            {priceRangeText && <>{priceRangeText}<br /></>}
-            景品によって差はありますが、発売後1週間ほどで値下がりするものが多い一方、値上がりするものもあります{ownTrendText ? `（${ownTrendText}）。` : '（くじのねの集計では、発売1週間後の落札相場は中央値で発売日の約9割）。'}
-            {trackingEnded && <><br />相場の自動の更新は、発売から{MARKET_TRACKING_DAYS}日までです。</>}
-          </p>
+          <div className="mt-3 text-xs leading-relaxed text-ink-2 tabular-nums">
+            <p>中古の相場は、メルカリや駿河屋で確認できます。</p>
+            {priceRangeText && <p>{priceRangeText}</p>}
+            {ownTrends.length > 0 ? (
+              <>
+                <p>発売直後とくらべた、いまの落札相場です。</p>
+                <p>{ownTrends.join('　')}</p>
+              </>
+            ) : (
+              <p>くじのねの集計では、1週間後の相場は発売日の約9割です。</p>
+            )}
+            {trackingEnded && <p>相場の自動の更新は、発売から{MARKET_TRACKING_DAYS}日までです。</p>}
+          </div>
         )}
       </section>
 
