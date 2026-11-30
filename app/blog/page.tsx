@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import fs from 'fs'
 import path from 'path'
 import matter from 'gray-matter'
+import Link from 'next/link'
 import BlogTabs from './BlogTabs'
 
 export const metadata: Metadata = {
@@ -46,16 +47,18 @@ export default function BlogPage() {
   }
 
   return (
-    <main style={{ background: '#fafafa' }}>
+    <main className="kj-text bg-ground pb-10">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }} />
-      <div className="px-6 pt-6 pb-6 bg-stone-800">
-        <div className="flex items-baseline justify-between mb-2">
-          <p className="text-[11px] font-bold tracking-[0.18em] text-stone-400">COLUMN</p>
-          <span className="text-[11px] text-stone-400" style={{ fontVariantNumeric: 'tabular-nums' }}>{posts.length} ARTICLES</span>
-        </div>
-        <h1 className="text-2xl font-black text-white mb-1">一番くじ コラム</h1>
-        <p className="text-xs text-stone-400">一番くじをもっと賢く楽しむためのガイド</p>
-      </div>
+      {/* 2026-12 の作り直し：上は墨色の帯（くじページと同じ） */}
+      <header className="bg-sumi text-white px-4 pt-3 pb-5">
+        <nav aria-label="パンくずリスト" className="flex items-center gap-1 text-[11px] text-[#BDB5AF] mb-2.5">
+          <Link href="/" className="hover:text-white">ホーム</Link>
+          <span aria-hidden="true">›</span>
+          <span className="text-[#D6D3D1]">コラム</span>
+        </nav>
+        <h1 className="font-maru font-black text-[26px] leading-tight">一番くじ コラム</h1>
+        <p className="mt-1 text-[13px] text-[#D6D3D1]">期待値や相場の調べ方など、全{posts.length}本。</p>
+      </header>
 
       <BlogTabs featured={featured} posts={rest} />
     </main>

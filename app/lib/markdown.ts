@@ -14,6 +14,8 @@ const articleRenderer = {
 
 marked.use({ renderer: articleRenderer })
 
+// 表は白い紙（.kj-table）で囲む。スマホで列の多い表を、紙ごと横に動かせるようにするため（2026-12 の作り直し）
 export async function renderArticleMarkdown(content: string): Promise<string> {
-  return marked(content)
+  const html = await marked(content)
+  return html.replace(/<table>/g, '<div class="kj-table"><table>').replace(/<\/table>/g, '</table></div>')
 }

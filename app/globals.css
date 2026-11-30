@@ -90,88 +90,96 @@ body {
 /* =========================================================
    Article prose (used by blog detail)
    ========================================================= */
+/* コラムの本文（2026-12 の作り直し）。地は --color-ground、表と引用は白い紙に載せる。
+   見出しは丸ゴシック。左に縦線を引く見出し・引用はやめた（どのサイトにもある飾りなので）。 */
 .kuji-prose--article {
-  color: #44403C;
-  font-size: 14.5px;
-  line-height: 1.85;
-  letter-spacing: 0.005em;
+  color: var(--color-sumi);
+  font-size: 15px;
+  line-height: 1.95;
+  letter-spacing: 0.01em;
+  /* 本文の長い段落は、文節での改行（.kj-text）だと行末がでこぼこになるので、ふつうの改行に戻す */
+  word-break: normal;
 }
 .kuji-prose--article h2 {
-  font-size: 17px;
+  font-family: var(--font-maru);
+  font-size: 20px;
   font-weight: 900;
-  color: #292524;
-  margin: 36px 0 12px;
-  position: relative;
-  padding-left: 14px;
-}
-.kuji-prose--article h2::before {
-  content: "";
-  position: absolute;
-  left: 0; top: 0.35em; bottom: 0.35em;
-  width: 4px;
-  border-radius: 2px;
-  background: var(--color-shu);
+  line-height: 1.5;
+  margin: 40px 0 12px;
 }
 .kuji-prose--article h3 {
-  font-size: 14.5px;
-  font-weight: 800;
-  color: #292524;
-  margin: 24px 0 8px;
+  font-family: var(--font-maru);
+  font-size: 16px;
+  font-weight: 700;
+  margin: 28px 0 8px;
 }
-.kuji-prose--article p { margin: 10px 0; }
-.kuji-prose--article p:first-of-type {
-  font-size: 15px;
-  color: #292524;
-  font-weight: 500;
-}
+.kuji-prose--article p { margin: 12px 0; }
 .kuji-prose--article ul,
-.kuji-prose--article ol { padding-left: 1.25rem; margin: 10px 0; }
-.kuji-prose--article li { margin: 4px 0; }
-.kuji-prose--article strong { color: #292524; font-weight: 700; }
+.kuji-prose--article ol { padding-left: 1.3rem; margin: 12px 0; }
+.kuji-prose--article ul { list-style: disc; }
+.kuji-prose--article ol { list-style: decimal; }
+.kuji-prose--article li { margin: 6px 0; }
+.kuji-prose--article li::marker { color: var(--color-shu-ink); }
+.kuji-prose--article strong { font-weight: 700; }
+.kuji-prose--article a { color: var(--color-shu-ink); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
 .kuji-prose--article blockquote {
-  border-left: 4px solid var(--color-shu);
-  background: var(--color-shu-bg);
-  color: #57534E;
-  font-size: 13px;
+  background: #fff;
+  border: 1.5px solid var(--color-line);
+  border-radius: 8px;
+  margin: 16px 0;
+  padding: 12px 16px;
+  font-size: 14px;
+}
+.kuji-prose--article blockquote p { margin: 6px 0; }
+.kuji-prose--article blockquote strong { font-family: var(--font-maru); font-size: 16px; }
+/* 表は白い紙（.kj-table、lib/markdown.ts で囲む）に載せ、はみ出すときだけ横に動かせるようにする。
+   数字の列は折り返さず、1列目（「残り20本」などの見出し）と見出しの行だけ折り返す */
+.kuji-prose--article .kj-table {
+  overflow-x: auto;
+  background: #fff;
+  border: 1.5px solid var(--color-line);
+  border-radius: 8px;
   margin: 14px 0;
-  padding: 10px 14px;
-  border-radius: 0 8px 8px 0;
 }
 .kuji-prose--article table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 12px;
-  margin: 12px 0;
+  font-size: 13px;
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
 }
 .kuji-prose--article th {
-  background: #292524;
-  color: #fff;
-  font-weight: 600;
-  padding: 6px 8px;
+  background: var(--color-ground);
+  color: var(--color-ink-2);
+  font-weight: 700;
+  font-size: 12px;
+  padding: 8px 10px;
   text-align: left;
 }
 .kuji-prose--article td {
-  color: #57534E;
-  border: 1px solid #E7E5E4;
-  padding: 6px 8px;
+  border-top: 1px solid var(--color-rule);
+  padding: 8px 10px;
+  white-space: nowrap;
 }
+.kuji-prose--article td:first-child { white-space: normal; min-width: 6.5em; }
 .kuji-prose--article code {
-  background: #F5F5F4;
-  color: var(--color-shu);
-  font-size: 12px;
+  background: #fff;
+  color: var(--color-shu-ink);
+  font-size: 13px;
   padding: 1px 6px;
   border-radius: 4px;
 }
 .kuji-prose--article pre {
-  background: #292524;
+  background: var(--color-sumi);
   color: #F5F5F4;
   font-size: 12px;
   padding: 12px 14px;
-  border-radius: 12px;
+  border-radius: 8px;
   overflow-x: auto;
   margin: 12px 0;
 }
 .kuji-prose--article pre code { background: transparent; color: inherit; padding: 0; }
+.kuji-prose--article img { width: 100%; height: auto; border-radius: 8px; }
 
 /* number inputs without spinners */
 input[type="number"]::-webkit-outer-spin-button,

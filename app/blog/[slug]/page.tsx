@@ -7,10 +7,9 @@ import { renderArticleMarkdown } from '../../lib/markdown'
 import { notFound } from 'next/navigation'
 import ReadingProgress from './ReadingProgress'
 import { CompareCTA, SellCTA } from '../../components/BlogAffiliateCTA'
-import XFollowCTA from '../../components/XFollowCTA'
 import LatestKujiTable, { loadLatestKujiRows } from './LatestKujiTable'
 import PriceDistribution from './PriceDistribution'
-import { OG_BASE } from '../../lib/siteMeta'
+import { OG_BASE, X_HANDLE, X_URL } from '../../lib/siteMeta'
 
 // 記事本文は静的だが、LatestKujiTable/PriceDistributionが「直近N日」の実データを
 // 動的に集計している。revalidateが無いとビルド時点の値で凍結されてしまうため指定する。
@@ -151,84 +150,74 @@ export default async function BlogDetailPage({
   } : null
 
   return (
-    <main style={{ background: '#fff' }}>
+    <main className="kj-text bg-ground pb-10">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }} />
       {faqJsonLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }} />}
       <ReadingProgress />
 
-      <div className="px-6 pt-5 pb-7 bg-white border-b border-stone-100">
-        <Link href="/blog" className="inline-flex items-center gap-1 text-xs text-stone-500 hover:text-shu mb-4 press">
-          ← 戻る
-        </Link>
-        <div className="flex items-center gap-2 mb-3">
-          <span className="text-[10px] font-bold tracking-[0.18em] text-shu">COLUMN</span>
-          <span className="text-stone-300">·</span>
-          <span className="text-[11px] text-stone-500 font-semibold" style={{ fontVariantNumeric: 'tabular-nums' }}>{date}</span>
-          {updatedDate && (
-            <>
-              <span className="text-stone-300">·</span>
-              <span className="text-[11px] text-stone-500 font-semibold" style={{ fontVariantNumeric: 'tabular-nums' }}>更新：{updatedDate}</span>
-            </>
-          )}
-          <span className="text-stone-300">·</span>
-          <span className="text-[11px] text-stone-500 font-semibold">約{readMins}分</span>
-        </div>
-        <h1 className="text-xl font-black leading-snug text-stone-800" style={{ textWrap: 'pretty' as React.CSSProperties['textWrap'] }}>{String(data.title)}</h1>
-      </div>
+      {/* 2026-12 の作り直し：上は墨色の帯（くじページと同じ） */}
+      <header className="bg-sumi text-white px-4 pt-3 pb-6">
+        <nav aria-label="パンくずリスト" className="flex items-center gap-1 text-[11px] text-[#BDB5AF]">
+          <Link href="/" className="hover:text-white">ホーム</Link>
+          <span aria-hidden="true">›</span>
+          <Link href="/blog" className="hover:text-white">コラム</Link>
+        </nav>
+        <p className="mt-2.5 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-[#BDB5AF] tabular-nums">
+          <span>{date} 公開</span>
+          {updatedDate && <span>{updatedDate} 更新</span>}
+          <span>約{readMins}分で読めます</span>
+        </p>
+        <h1 className="mt-2 font-maru font-black text-[22px] leading-[1.45]">{String(data.title)}</h1>
+      </header>
 
-      <div className="px-5 py-7">
-        <div
-          className="kuji-prose--article anim-fade-up"
-          dangerouslySetInnerHTML={{ __html: html }}
-        />
-      </div>
+      <article className="kuji-prose--article px-5 pt-3" dangerouslySetInnerHTML={{ __html: html }} />
 
       {slug === 'ichiban-kuji-last-one' && <LatestKujiTable rows={latestKujiRows} />}
       {slug === 'ichiban-kuji-toha' && <PriceDistribution />}
 
-      {/* 本文直後・関連記事の前という位置は、読み終わった瞬間に効く導線 */}
-      <div className="px-5 pb-6 border-t border-stone-100 pt-6">
-        <XFollowCTA />
-      </div>
-
       {COMPARE_CTA_SLUGS.has(slug) && <CompareCTA />}
       {SELL_CTA_SLUGS.has(slug) && <SellCTA />}
 
+      <section className="px-4 pt-8">
+        <Link
+          href="/calc"
+          className="flex items-center justify-center h-12 rounded-md bg-shu-fill text-white font-maru font-bold text-[15px] hover:bg-shu-ink"
+        >
+          期待値を計算する
+        </Link>
+        {/* 本文のすぐ後に置く。読み終わったときに効く導線 */}
+        <p className="mt-4 text-xs leading-relaxed text-ink-2">
+          発売前日のお知らせと、毎週の集計をXで投稿しています。
+          <br />
+          <a href={X_URL} target="_blank" rel="noopener noreferrer" className="font-bold text-shu-ink hover:underline">{X_HANDLE} をフォロー</a>
+        </p>
+      </section>
+
       {relatedPosts.length > 0 && (
-        <div className="px-5 pb-6 border-t border-stone-100 pt-6">
-          <h2 className="text-xs font-black text-stone-400 tracking-wider mb-3">関連コラム / RELATED</h2>
-          <div className="space-y-0">
+        <section aria-labelledby="related-h" className="px-4 pt-7">
+          <h2 id="related-h" className="font-maru font-black text-lg mb-2.5">あわせて読む</h2>
+          <div className="bg-white border-[1.5px] border-line rounded-lg">
             {relatedPosts.map((post, i) => (
               <Link
                 key={post.slug}
                 href={`/blog/${post.slug}`}
-                className="flex items-center gap-3 py-3 border-t border-stone-100 group press"
+                className={`flex items-center justify-between gap-2 min-h-[52px] px-3.5 py-2 text-[13px] leading-snug text-sumi hover:text-shu-ink ${i > 0 ? 'border-t border-rule' : ''}`}
               >
-                <span className="text-[13px] font-black text-stone-200" style={{ minWidth: 24 }}>{String(i + 1).padStart(2, '0')}</span>
-                <p className="flex-1 text-[13px] font-bold text-stone-800 leading-snug group-hover:text-shu transition-colors">{post.title}</p>
-                <svg xmlns="http://www.w3.org/2000/svg" className="w-3.5 h-3.5 text-stone-300 flex-shrink-0 group-hover:text-shu transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                </svg>
+                {post.title}
+                <span aria-hidden="true" className="text-shu-ink">→</span>
               </Link>
             ))}
           </div>
-        </div>
+        </section>
       )}
 
-      <div className="px-5 pb-8 space-y-3 border-t border-stone-100 pt-6">
-        <Link href="/schedule" className="flex items-center justify-center gap-2 w-full py-3 bg-shu text-white text-sm font-bold rounded-xl hover:bg-shu-dark press" style={{ boxShadow: '0 6px 16px rgba(225, 75, 54, 0.35)' }}>
-          期待値を計算してみる →
-        </Link>
+      <nav aria-label="ほかのコラム" className="px-4 pt-5 flex flex-col">
         {String(data.category) !== '基礎' && (
-          <Link href="/blog/ichiban-kuji-toha" className="flex items-center justify-center gap-2 w-full py-3 bg-stone-100 text-stone-700 text-sm font-semibold rounded-xl hover:bg-stone-200 press">
-            一番くじとは？基本を読む →
-          </Link>
+          <Link href="/blog/ichiban-kuji-toha" className="flex items-center min-h-11 text-[13px] text-shu-ink hover:underline">一番くじの基本から読む</Link>
         )}
-        <Link href="/blog" className="flex items-center justify-center gap-2 w-full py-3 bg-stone-100 text-stone-700 text-sm font-semibold rounded-xl hover:bg-stone-200 press">
-          コラム一覧に戻る
-        </Link>
-      </div>
+        <Link href="/blog" className="flex items-center min-h-11 text-[13px] text-shu-ink hover:underline">コラムの一覧へ</Link>
+      </nav>
     </main>
   )
 }
