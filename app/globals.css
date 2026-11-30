@@ -5,6 +5,25 @@
   --color-shu:      #E14B36;
   --color-shu-dark: #C93C29;
   --color-shu-bg:   #FDF0ED;
+
+  /* 2026-12 の作り直し（「景品の札」の見た目）で使う色。キャンバス「くじページの新しい形」と同じ値。
+     朱の文字は shu-ink（白地で 4.5:1 以上）、朱の面は shu-fill（白い文字が読める濃さ）を使う。 */
+  --color-ground:   #F3F1EE; /* ページの地 */
+  --color-sumi:     #292524; /* 上の帯・本文 */
+  --color-sumi-2:   #3B3532; /* 帯の中の面 */
+  --color-shu-ink:  #B8331F;
+  --color-shu-fill: #D4412C;
+  --color-tag:      #FBE5E0; /* 札（A賞などの印）の地 */
+  --color-line:     #E3DED8; /* 枠 */
+  --color-rule:     #EEEAE5; /* 行の区切り */
+  --color-ink-2:    #6B6460; /* 補足の文字 */
+  --color-ink-3:    #44403C;
+  --color-tab-off:  #E9E5E0; /* 選んでいないタブ */
+  --color-thumb:    #E7E3DE; /* 画像の下地 */
+  --color-down:     #2F5D8C; /* 相場が下がった */
+
+  /* 見出し・賞の印・値段の丸ゴシック。layout.tsx の <link> で読み込む */
+  --font-maru: "Zen Maru Gothic", "Hiragino Maru Gothic ProN", "Hiragino Sans", sans-serif;
 }
 
 :root {
@@ -158,3 +177,28 @@ body {
 input[type="number"]::-webkit-outer-spin-button,
 input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 input[type="number"] { -moz-appearance: textfield; }
+
+/* =========================================================
+   2026-12 の作り直しの動き（kj-）。押したときに答える動きと、最初に1回だけの動きに限る。
+   - kjFlip：「買うなら／売るなら」を押したときに値段がめくれる（A/B は同じ動き。名前を交互にして、押すたびにやり直す）
+   - kjGrow・kjStamp：注目のゲージが伸び、いちばん人気の賞に判子が押される（数が届いたときに1回）
+   - kjZoomIn・kjFrom*：賞の画像を大きくしたとき・左右にめくったとき
+   「視差効果を減らす」の設定の人には出さない。
+   ========================================================= */
+@keyframes kjFlipA { from { transform: perspective(300px) rotateX(-90deg); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes kjFlipB { from { transform: perspective(300px) rotateX(-90deg); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes kjGrow { from { transform: scaleX(0); } to { transform: none; } }
+@keyframes kjStamp {
+  0%   { transform: scale(2.2) rotate(-26deg); opacity: 0; }
+  55%  { transform: scale(0.9) rotate(-4deg); opacity: 1; }
+  100% { transform: rotate(-6deg); opacity: 1; }
+}
+@keyframes kjFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes kjZoomIn { from { transform: scale(0.5); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes kjFromRightA { from { transform: translateX(70px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes kjFromRightB { from { transform: translateX(70px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes kjFromLeftA { from { transform: translateX(-70px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes kjFromLeftB { from { transform: translateX(-70px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .kj-anim { animation: none !important; transition: none !important; }
+}

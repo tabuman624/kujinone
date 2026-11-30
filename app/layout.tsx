@@ -80,6 +80,14 @@ export default function RootLayout({
       <head>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd) }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd) }} />
+        {/* 見出し・値段の丸ゴシック（Zen Maru Gothic、2026-12 の作り直し）。next/font で入れると日本語の文字の
+            ファイル（太さごとに約120個）がデプロイに毎回入るので、Google Fonts から読む。
+            使う文字の分だけ、font-maru を使うページで初めて読み込まれる。 */}
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        {/* この警告は pages/ の作りのためのもの。ルートの layout は全ページに入るので当てはまらない */}
+        {/* eslint-disable-next-line @next/next/no-page-custom-font */}
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@700;900&display=swap" />
         <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9006140407795306" crossOrigin="anonymous"></script>
       </head>
       <Script src="https://www.googletagmanager.com/gtag/js?id=G-88R7X8E7B0" strategy="afterInteractive" />

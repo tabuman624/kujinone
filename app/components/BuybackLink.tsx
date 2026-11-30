@@ -8,18 +8,28 @@ const FIGURE_KAITORI_A8_HTML =
   '<a href="https://px.a8.net/svt/ejp?a8mat=4BGVY2+EYTC0Q+2P0S+BYLJM" rel="nofollow" target="_blank">アニメグッズやコスプレ衣装、DVD、漫画もまとめて売れる！フィギュア買取ネット</a>' +
   '<img border="0" width="1" height="1" src="https://www18.a8.net/0.gif?a8mat=4BGVY2+EYTC0Q+2P0S+BYLJM" alt="">'
 
+// tone：'green' は今までの緑の枠（計算ページなど）。'plain' は 2026-12 の作り直しの見た目（くじページ）。
+// どちらも広告コード（FIGURE_KAITORI_A8_HTML）はそのまま。変えるのは外の枠と色だけ。
+const TONES = {
+  green: 'rounded-xl bg-green-50 border-green-200 text-green-700',
+  plain: 'rounded-md bg-ground border-transparent text-sumi',
+  white: 'rounded-lg bg-white border-line border-[1.5px] text-sumi',
+}
+
 export default function BuybackLink({
   eventLabel,
   className = '',
   style,
+  tone = 'green',
 }: {
   eventLabel: string
   className?: string
   style?: React.CSSProperties
+  tone?: keyof typeof TONES
 }) {
   return (
     <div
-      className={`a8-box relative flex items-center gap-3 p-3 border rounded-xl bg-green-50 border-green-200 text-green-700 press ${className}`}
+      className={`a8-box relative flex items-center gap-3 p-3 border ${TONES[tone]} press ${className}`}
       style={style}
       onClick={(e) => {
         // 枠のどこを押してもリンク（a）が受けるので、a が押されたときだけ数える
@@ -34,9 +44,9 @@ export default function BuybackLink({
         <p className="text-sm font-bold">
           <span dangerouslySetInnerHTML={{ __html: FIGURE_KAITORI_A8_HTML }} />【PR】
         </p>
-        <p className="text-xs opacity-70">宅配買取。送料・返送料は無料、箱なしも買取対象</p>
+        <p className={`text-xs ${tone === 'green' ? 'opacity-70' : 'text-ink-2'}`}>宅配買取。送料・返送料は無料、箱なしも買取対象</p>
       </div>
-      <span className="text-sm">↗</span>
+      <span className={`text-sm ${tone === 'green' ? '' : 'text-shu-ink'}`}>↗</span>
     </div>
   )
 }
