@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { resaleBaseTitle } from '../../../lib/resale'
 import { todayJst, weekdayOf } from '../../../lib/jst'
+import { buildKeywords, extractItemName, isRelevant, isSingleItemListing } from '../../../lib/priceMatch'
 
 // 'YYYY-MM-DD' に日数を足す（日付だけを扱うのでUTCで計算してよい）
 function addDays(date: string, days: number): string {
@@ -27,14 +28,6 @@ const CONCURRENCY = 5           // 並列リクエスト数
 
 // ─── ユーティリティ ──────────────────────────────────────────────────────────
 
-function isRelevant(keyword: string, title: string, threshold = 0.35): boolean {
-  const kwWords = new Set(keyword.toLowerCase().split(/[\s　・「」【】（）()]+/).filter(Boolean))
-  if (kwWords.size === 0) return true
-  const titleLower = title.toLowerCase()
-  const matched = [...kwWords].filter(w => titleLower.includes(w)).length
-  return matched / kwWords.size >= threshold
-}
-
 function calcMedian(values: number[]): number {
   const sorted = [...values].sort((a, b) => a - b)
   const mid = Math.floor(sorted.length / 2)
@@ -43,27 +36,7 @@ function calcMedian(values: number[]): number {
     : sorted[mid]
 }
 
-function normalizeAccents(str: string): string {
-  return str.normalize('NFD').replace(/[̀-ͯ]/g, '')
-}
-
-function extractItemName(prizeName: string): string {
-  return prizeName.replace(/^[A-ZＡ-Ｚa-z\w]*賞\s*/, '').trim() || prizeName
-}
-
-function buildKeywords(prizeName: string, kujiTitle: string, grade: string): string[] {
-  const itemName = extractItemName(prizeName)
-  const titleCore = kujiTitle.replace(/^一番くじ\s*/, '').trim()
-  const titleFull = normalizeAccents(titleCore)
-  const titlePrefix = normalizeAccents(titleCore.split(/\s+/)[0] ?? '')
-  const tier0 = grade ? `一番くじ ${titleFull} ${grade} ${itemName}` : `一番くじ ${titleFull} ${itemName}`
-  const tier1 = grade ? `一番くじ ${titlePrefix} ${grade} ${itemName}` : `一番くじ ${titlePrefix} ${itemName}`
-  const tier2 = grade ? `一番くじ ${grade} ${itemName}` : `一番くじ ${itemName}`
-  const tier3 = `一番くじ ${itemName}`
-  return [...new Set([tier0, tier1, tier2, tier3])]
-}
-
-async function fetchAuctionMedian(keyword: string): Promise<number | null> {
+async function fetchAuctionMedian(keyword: string, target: { grade: string; itemName: string }): Promise<number | null> {
   try {
     const params = new URLSearchParams({ p: keyword, n: '20', s1: 'end', o1: 'd' })
     const res = await fetch(
@@ -86,7 +59,8 @@ async function fetchAuctionMedian(keyword: string): Promise<number | null> {
       nextData?.props?.pageProps?.initialState?.search?.items?.listing?.items ?? []
     const prices: number[] = []
     for (const item of items) {
-      if (item.price && PRICE_MIN <= item.price && item.price <= PRICE_MAX && isRelevant(keyword, item.title ?? '')) {
+      const title = item.title ?? ''
+      if (item.price && PRICE_MIN <= item.price && item.price <= PRICE_MAX && isRelevant(keyword, title) && isSingleItemListing(title, target.grade, target.itemName)) {
         prices.push(item.price)
       }
     }
@@ -108,20 +82,27 @@ async function processPrize(
 ): Promise<ProcessResult> {
   const kujiTitle = kujiTitleMap[prize.kuji_id] ?? ''
   const keywords = buildKeywords(prize.name, kujiTitle, prize.grade)
+  const target = { grade: prize.grade ?? '', itemName: extractItemName(prize.name) }
 
   let currentPrice: number | null = null
   for (const kw of keywords) {
-    const price = await fetchAuctionMedian(kw)
+    const price = await fetchAuctionMedian(kw, target)
     if (price !== null) { currentPrice = price; break }
   }
 
-  if (currentPrice === null) return { status: 'no_data', historyError: null }
+  // 取れなかったときも「試した時刻」だけは書く。書かないと、取れない賞がいつまでも一番古いままで、
+  // ②〜⑤の取り直しの枠を毎日使ってしまう（順番は auction_price_checked_at の古い順）。
+  if (currentPrice === null) {
+    await supabase.from('prizes').update({ auction_price_checked_at: nowIso }).eq('id', prize.id)
+    return { status: 'no_data', historyError: null }
+  }
 
   // prizes テーブルを更新
   const updates: Record<string, unknown> = {
     auction_price_min: currentPrice,
     auction_price_max: currentPrice,
     auction_price_updated_at: nowIso,
+    auction_price_checked_at: nowIso,
   }
   // 最高値は上がった時だけ更新
   let peakUpdated = false
@@ -263,6 +244,7 @@ export async function GET(req: Request) {
       .from('prizes')
       .select('id, name, grade, kuji_id, auction_price_peak')
       .in('kuji_id', midKujiList.map(k => k.id))
+      .order('auction_price_checked_at', { ascending: true, nullsFirst: true })
       .order('auction_price_updated_at', { ascending: true, nullsFirst: true })
       .limit(MID_KUJI_BATCH_SIZE)
 
@@ -291,6 +273,7 @@ export async function GET(req: Request) {
         .from('prizes')
         .select('id, name, grade, kuji_id, auction_price_peak')
         .in('kuji_id', oldKujiList.map(k => k.id))
+        .order('auction_price_checked_at', { ascending: true, nullsFirst: true })
         .order('auction_price_updated_at', { ascending: true, nullsFirst: true })
         .limit(OLD_KUJI_BATCH_SIZE)
 
@@ -330,6 +313,7 @@ export async function GET(req: Request) {
         .from('prizes')
         .select('id, name, grade, kuji_id, auction_price_peak')
         .in('kuji_id', originalList.map(k => k.id))
+        .order('auction_price_checked_at', { ascending: true, nullsFirst: true })
         .order('auction_price_updated_at', { ascending: true, nullsFirst: true })
         .limit(RESALE_ORIGINAL_BATCH_SIZE)
 
@@ -381,6 +365,7 @@ export async function GET(req: Request) {
           .from('prizes')
           .select('id, name, grade, kuji_id, auction_price_peak')
           .in('kuji_id', top.map(k => k.id))
+          .order('auction_price_checked_at', { ascending: true, nullsFirst: true })
           .order('auction_price_updated_at', { ascending: true, nullsFirst: true })
           .limit(POPULAR_BATCH_SIZE)
 

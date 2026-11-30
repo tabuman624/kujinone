@@ -8,6 +8,7 @@ market_price が未設定（NULL）の賞のみ処理するため、毎日実行
 """
 import os
 import re
+import unicodedata
 import time
 from statistics import median
 from typing import Optional
@@ -73,19 +74,19 @@ def update_market_price(prize_id: int, price: int) -> bool:
 
 # ─── キーワード生成 ─────────────────────────────────────────────────────────
 
-def build_search_keyword(prize_name: str, kuji_title: str) -> str:
+def extract_item_name(prize_name: str) -> str:
+    return re.sub(r'^[A-ZＡ-Ｚa-z\w]*賞\s*', '', prize_name).strip() or prize_name
+
+
+def build_search_keyword(prize_name: str, kuji_title: str, grade: str) -> str:
     """
     検索キーワードを組み立てる。
     例: "一番くじ ドラゴンボール A賞 孫悟空フィギュア"
     - 「一番くじ」を先頭に付けて汎用商品との混入を防ぐ
     - 賞名（A賞など）を含めることで同くじ内の別商品との混同を防ぐ
+      （賞の名前には記号が入っていないので、prizes.grade を使う。2026-11-28）
     """
-    # 賞記号を取り出す（A賞、ラストワン賞 など）
-    grade_match = re.match(r'^([A-ZＡ-Ｚa-z\w]*賞)', prize_name)
-    grade = grade_match.group(1) if grade_match else ''
-    item_name = re.sub(r'^[A-ZＡ-Ｚa-z\w]*賞\s*', '', prize_name).strip()
-    if not item_name:
-        item_name = prize_name
+    item_name = extract_item_name(prize_name)
 
     title_words = re.sub(r'^一番くじ\s*', '', kuji_title).strip()
     title_prefix = title_words.split()[0] if title_words else ''
@@ -113,9 +114,41 @@ def is_relevant(keyword: str, result_title: str, threshold: float = 0.35) -> boo
     return (matched / len(kw_words)) >= threshold
 
 
+# ─── 目当ての賞を 1 つだけ売っている出品か ─────────────────────────────────────
+# app/lib/priceMatch.ts の isSingleItemListing と同じ判定（直すときは両方）。
+# まとめ売り（「A賞 … B賞 …」「他多数」「3種」）や、フィギュアの賞に混ざる同じキャラのグッズを外す（2026-11-28）。
+
+GRADE_PATTERN = re.compile(r'(?<![a-z])[a-z]賞|ラストワン賞|ダブルチャンス賞')
+BUNDLE_PATTERNS = [re.compile(p) for p in [
+    r'セット', r'まとめ', r'他多数', r'大量', r'一括', r'コンプ', r'全\d*種', r'各種',
+    r'(?:[2-9]|\d{2,})(?:種|点|個|体)', r'\+', r'×\d',
+]]
+
+
+def normalize_for_match(text: str) -> str:
+    return re.sub(r'\s+', '', unicodedata.normalize('NFKC', text).lower())
+
+
+def is_single_item_listing(listing_title: str, grade: str, item_name: str) -> bool:
+    title = normalize_for_match(listing_title)
+    target = normalize_for_match(grade or '')
+    item = normalize_for_match(item_name)
+    # ほかの賞の記号が入っている出品は、まとめ売りか別の賞
+    if any(m.group(0) != target for m in GRADE_PATTERN.finditer(title)):
+        return False
+    # ラストワン賞は上の賞の色違いのことが多いので、「ラストワン」の有無で分ける
+    if ('ラストワン' in target) != ('ラストワン' in title):
+        return False
+    # フィギュアの賞に、フィギュアでない出品を混ぜない
+    if 'フィギュア' in item and 'フィギュア' not in title and 'figure' not in title:
+        return False
+    # まとめ売りの言葉。賞の名前そのものに入っている言葉（例：「缶バッジ＆フォトカードセット」）は見ない
+    return all(p.search(item) or not p.search(title) for p in BUNDLE_PATTERNS)
+
+
 # ─── 駿河屋スクレイピング ────────────────────────────────────────────────────
 
-def fetch_surugaya_price(keyword: str) -> Optional[int]:
+def fetch_surugaya_price(keyword: str, grade: str, item_name: str) -> Optional[int]:
     """
     駿河屋の検索結果から関連商品の最安値を返す。
     - 全結果の中からタイトルが関連しているものだけ価格を拾う
@@ -138,8 +171,8 @@ def fetch_surugaya_price(keyword: str) -> Optional[int]:
             if not title_el:
                 continue
             result_title = title_el.get_text(strip=True)
-            if not is_relevant(keyword, result_title):
-                continue  # 関連しない商品はスキップ
+            if not is_relevant(keyword, result_title) or not is_single_item_listing(result_title, grade, item_name):
+                continue  # 関連しない商品・まとめ売りはスキップ
 
             # 価格取得（class に "price" を含む要素）
             for el in item.select("[class*='price']"):
@@ -160,8 +193,12 @@ def fetch_surugaya_price(keyword: str) -> Optional[int]:
 
 # ─── Yahoo! ショッピング API ─────────────────────────────────────────────────
 
-def fetch_yahoo_price(keyword: str) -> Optional[int]:
-    """Yahoo! ショッピング API で価格を取得する（YAHOO_APP_ID が必要）"""
+def fetch_yahoo_price(keyword: str, grade: str, item_name: str) -> Optional[int]:
+    """
+    Yahoo! ショッピング API で価格を取得する（YAHOO_APP_ID が必要）。
+    安い順の最初の 1 件だと、同じキャラの安いグッズを拾って低く出る（2026-11-28、To LOVEる A賞 1,180 円）。
+    おすすめ順の 20 件から、目当ての賞を 1 つだけ売っている出品の中央値を取る（app/api/market-price と同じ）。
+    """
     if not YAHOO_APP_ID:
         return None
     try:
@@ -170,20 +207,21 @@ def fetch_yahoo_price(keyword: str) -> Optional[int]:
             params={
                 "appid": YAHOO_APP_ID,
                 "query": keyword,
-                "results": 10,
-                "sort": "+price",   # 安い順
+                "results": 20,
+                "sort": "-score",   # おすすめ順
             },
             timeout=12,
         )
         if res.status_code != 200:
             return None
         data = res.json()
+        prices = []
         for hit in data.get("hits", []):
             price = hit.get("price")
             name = hit.get("name", "")
-            if price and PRICE_MIN <= price <= PRICE_MAX and is_relevant(keyword, name):
-                return price
-        return None
+            if price and PRICE_MIN <= price <= PRICE_MAX and is_relevant(keyword, name) and is_single_item_listing(name, grade, item_name):
+                prices.append(price)
+        return int(median(prices)) if prices else None
     except Exception as e:
         print(f"    Yahoo APIエラー ({keyword}): {e}")
         return None
@@ -206,16 +244,18 @@ def main():
 
     for prize in prizes:
         kuji_title = kuji_titles.get(prize["kuji_id"], "")
-        keyword = build_search_keyword(prize["name"], kuji_title)
+        grade = prize.get("grade") or ""
+        item_name = extract_item_name(prize["name"])
+        keyword = build_search_keyword(prize["name"], kuji_title, grade)
 
         # ① 駿河屋
-        price = fetch_surugaya_price(keyword)
+        price = fetch_surugaya_price(keyword, grade, item_name)
         source = "駿河屋"
 
         # ② Yahoo フォールバック
         if price is None and YAHOO_APP_ID:
             time.sleep(0.5)
-            price = fetch_yahoo_price(keyword)
+            price = fetch_yahoo_price(keyword, grade, item_name)
             if price:
                 source = "Yahoo"
                 yahoo_used += 1
