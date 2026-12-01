@@ -97,11 +97,14 @@ export default async function BlogDetailPage({
   if (!fs.existsSync(filePath)) notFound()
   const raw = fs.readFileSync(filePath, 'utf-8')
   const { data, content } = matter(raw)
-  const html = await renderArticleMarkdown(content)
+  // style: talk ＝ 話しかける書き方の記事（.claude/skills/column-writing/SKILL.md、2026-12-01）
+  const talk = data.style === 'talk'
+  const html = await renderArticleMarkdown(content, { talk })
   const latestKujiRows = slug === 'ichiban-kuji-last-one' ? await loadLatestKujiRows() : []
   const date = fmt(String(data.date))
   const updatedDate = data.updated ? fmt(String(data.updated)) : null
-  const readMins = Math.max(1, Math.round(content.length / 600))
+  // 読む時間は、図の HTML を除いた文字数で数える
+  const readMins = Math.max(1, Math.round(content.replace(/<[^>]+>/g, '').replace(/\s+/g, '').length / 500))
 
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -167,11 +170,12 @@ export default async function BlogDetailPage({
           <span>{date} 公開</span>
           {updatedDate && <span>{updatedDate} 更新</span>}
           <span>約{readMins}分で読めます</span>
+          {data.author && <span>書いた人：{String(data.author)}</span>}
         </p>
         <h1 className="mt-2 font-maru font-black text-[22px] leading-[1.45]">{String(data.title)}</h1>
       </header>
 
-      <article className="kuji-prose--article px-5 pt-3" dangerouslySetInnerHTML={{ __html: html }} />
+      <article className={`kuji-prose--article ${talk ? 'kuji-prose--talk ' : ''}px-5 pt-3`} dangerouslySetInnerHTML={{ __html: html }} />
 
       {slug === 'ichiban-kuji-last-one' && <LatestKujiTable rows={latestKujiRows} />}
       {slug === 'ichiban-kuji-toha' && <PriceDistribution />}

@@ -4,137 +4,190 @@ date: 2026-10-24
 updated: 2026-12-01
 category: 攻略
 summary: ラストワン賞は最後の1本を引いた人がもらえる特別賞。確実に取る費用は「残り本数×1回の価格」。残り何本から狙うか、82商品の落札相場から見た損得の目安、店頭と一番くじオンラインでの狙い方を解説します。
+style: talk
+author: くじのね運営
 ---
 
-ラストワン賞を狙うなら、残りが10本を切ってから。できれば5本以下になってからが目安です。
+<p class="kj-lead">掲示を見ると、残りは7本。<br>ラストワン賞は、まだ飾られています。<br>全部引けば、あれが手に入る。<br>レジの前で、そう迷っていませんか？</p>
 
-ラストワン賞は抽選ではなく、その箱の最後の1本を引いた人がもらえる賞です。残りを自分で全部引けば確実に手に入り、かかるお金は「残りの本数×1回の値段」で決まります。くじのねで集めた落札の記録では、ラストワン賞の相場は1回の値段のおよそ9倍（中央値）でした。
-
-## 残り何本から狙うべきか（判断表）
-
-自分ひとりで確実に取るなら、残っているくじを全部引くことになります。かかる費用は、残りの本数に1回の値段をかけた額です。
-
-よくある値段の790円・850円と、少し高めの900円で計算しました。
-
-| 残り本数 | 790円の場合 | 850円の場合 | 900円の場合 | 判断 |
-|---|---|---|---|---|
-| 80本（仮に全80本の場合の発売直後） | 63,200円 | 68,000円 | 72,000円 | 全部買い（総額）と同じ |
-| 40本 | 31,600円 | 34,000円 | 36,000円 | 覚悟が必要 |
-| 20本 | 15,800円 | 17,000円 | 18,000円 | 本気で狙うなら |
-| 10本 | 7,900円 | 8,500円 | 9,000円 | 狙い目 |
-| 5本 | 3,950円 | 4,250円 | 4,500円 | 狙い目 |
-
-この金額が丸ごと消えるわけではありません。引いた本数ぶん、D賞やE賞などの通常の賞も手元に残ります。
-
-途中でほかの人が何本か引けば、自分が引く本数は減ります。反対に、最後の1本を先に引かれてしまうこともあります。
-
-## 「残り10本」を目安にしている理由
-
-この目安が合っているのか、くじのねが記録しているヤフオクの落札相場で確かめました。2026年3〜10月に発売されたくじのうち、9月5日〜11月1日にラストワン賞の落札相場がとれた82本が対象です。
-
-| 残り本数 | 確実に取る費用より落札相場が高かったラストワン賞 |
-|---|---|
-| 残り20本 | 6商品（7%） |
-| 残り10本 | 34商品（41%） |
-| 残り5本 | 68商品（83%） |
-| 残り3本 | 80商品（98%） |
-
-※ 「1回の値段×残りの本数」と、ラストワン賞の落札相場をくらべています。いっしょに手に入る通常の賞の分は入れていません。
-
-ラストワン賞の相場だけで元を取ろうとすると、残り20本ではほとんどのくじで足りません。残り10本で4割ほど、残り5本なら8割を超えるくじで、相場のほうが高くなりました。
-
-実際には通常の賞も5本、10本と手に入ります。10本を切ったあたりから考える価値が出てくる、というのが判断表の根拠です。
-
-ついでにA賞ともくらべてみました。両方に相場があった78本のうち57本（73%）で、ラストワン賞のほうが高い値段でした。ラストワン賞÷A賞の中央値は約1.4倍です。
-
-## いつ行けば残っているか
-
-残りの本数は、店ごと、日ごとにばらばらです。全部の店の残りをまとめて見られる仕組みもありません。そのうえで、よく見かける傾向を挙げておきます。
-
-- 発売から1〜3日は残りが多く、全部引くと高くつく
-- 人気のくじは数日〜1週間で売り切れることもあるが、入荷の多い店では数週間残ることもある
-- 休みの日や夕方以降は、引く人が増えて残りが減りやすい
-
-どれも傾向で、「発売から何日で残り何本」と言い切れるデータはありません。確実なのは、店頭で見るか、くじ箱ごとに残りが見える一番くじONLINEで確かめることです。
-
-発売日に行くか後日にするかは「[一番くじは引く順番・タイミングで有利不利はある？](/blog/ichiban-kuji-order)」に書きました。
+**僕は、ラストワン賞を「運の賞」ではなく、「値段の決まった買い物」だと考えます。**
+最後の1本を引いた人がもらう賞なので、払う額は引く前に決まっているからです。
+あとは、その値段に見合うかどうか。
+毎日つけている相場の記録で、確かめてみます。
 
 ## ラストワン賞は「確率」で当たる賞ではない
 
-「残り10本ならラストワン賞の確率は10%」という説明を見かけますが、これは間違いです。ラストワン賞は箱のどこかに入っている当たりではなく、最後の1本を引いた人に渡る賞だからです。
+「残り10本なら、当たる確率は10%」。
+こんな説明を、見たことはありませんか？
+これ、実は間違いです。
 
-- 残りが2本以上あるときに1回だけ引いても、ラストワン賞はもらえない（その1回でもらえる確率は0%）
-- 残りが1本になって、その1本を引いた人が必ずもらう
-- 残りが多いうちに自分で取るには、残りを全部引くしかない
+ラストワン賞は、箱の中の当たりではない。
+最後の1本を引いた人だけがもらえる、特別な賞。
+決め手は順番で、確率の出番はないんです。
 
-決め手になるのは運ではなく、「残り何本を自分で引くか」と「ほかの人より先に引き切れるか」です。A賞やB賞のように確率で考える賞は「[一番くじの確率の計算方法](/blog/ichiban-kuji-probability)」で扱っています。
+図にすると、こうなります。
 
-## 一番くじONLINEでのラストワン賞の取り方
+<figure class="kj-fig">
+<div class="kj-fig__title">残り5本の箱で、もらえるのは？</div>
+<div class="kj-scn__row" aria-hidden="true" style="margin-top:12px"><div class="kj-tks kj-tks--head"><span class="kj-tk">引く順 →</span><span class="kj-tk"></span><span class="kj-tk"></span><span class="kj-tk"></span><span class="kj-tk">最後の1本</span></div><span class="kj-verdict kj-verdict--ghost">もらえない</span></div>
+<div class="kj-scn">
+<div class="kj-scn__label">① 1回だけ引く</div>
+<div class="kj-scn__row"><div class="kj-tks" role="img" aria-label="1本目だけ自分が引き、残りの4本は箱の中"><span class="kj-tk kj-tk--me"></span><span class="kj-tk kj-tk--box"></span><span class="kj-tk kj-tk--box"></span><span class="kj-tk kj-tk--box"></span><span class="kj-tk kj-tk--last"></span></div><span class="kj-verdict">もらえない</span></div>
+<div class="kj-scn__note">まだ4本残っていて、最後の1本ではない</div>
+</div>
+<div class="kj-scn">
+<div class="kj-scn__label">② 5回、全部引く</div>
+<div class="kj-scn__row"><div class="kj-tks" role="img" aria-label="5本すべてを自分が引く"><span class="kj-tk kj-tk--me"></span><span class="kj-tk kj-tk--me"></span><span class="kj-tk kj-tk--me"></span><span class="kj-tk kj-tk--me"></span><span class="kj-tk kj-tk--me"></span></div><span class="kj-verdict kj-verdict--yes">もらえる</span></div>
+<div class="kj-scn__note">最後の1本を自分で引くので、必ずもらえる</div>
+</div>
+<div class="kj-scn">
+<div class="kj-scn__label">③ 2回引いたあと、別の人が残りを引く</div>
+<div class="kj-scn__row"><div class="kj-tks" role="img" aria-label="1本目と2本目を自分が引き、3本目から5本目は別の人が引く"><span class="kj-tk kj-tk--me"></span><span class="kj-tk kj-tk--me"></span><span class="kj-tk kj-tk--other"></span><span class="kj-tk kj-tk--other"></span><span class="kj-tk kj-tk--other"></span></div><span class="kj-verdict">もらえない</span></div>
+<div class="kj-scn__note">最後の1本は、別の人のものになる</div>
+</div>
+<figcaption class="kj-fig__legend"><span><span class="kj-sw kj-sw--me"></span>自分が引く</span><span><span class="kj-sw kj-sw--other"></span>別の人が引く</span><span><span class="kj-sw kj-sw--box"></span>箱の中</span></figcaption>
+</figure>
 
-公式のオンラインくじでも、ラストワン賞はくじ箱の最後の1個を引いた人のものです。店頭と違うのは、箱を選び、残っている賞を見てから引けるところです。
+③に、心当たりはありませんか？
+少しずつ引くうちに、ほかの人に先を越される。
+確実に取りたいなら、まとめて引き切ること。
 
-確実に取るなら、残りの少ない箱を選んで、1回の支払いでまとめて引き切ります。1回で引ける回数には上限があり（商品ページの値段の横に書いてあります）、送料も660円かかります。
+<p class="kj-aside">確率で考えるA賞やB賞の話は、「<a href="/blog/ichiban-kuji-probability">一番くじの確率の計算方法</a>」にくわしく書きました。</p>
 
-くわしい手順は「[一番くじオンラインのラストワン賞の狙い方と売り切れ対策](/blog/ichiban-kuji-online)」にまとめました。
+## 残り何本から狙うべきか
 
-## 店頭で狙うときに見ておくこと
+<figure class="kj-fig">
+<div class="kj-fig__title">残りの本数で決める<span class="kj-fig__sub">残りが減る →</span></div>
+<div class="kj-zones" role="img" aria-label="残り10本より多いうちはまだ早い。10本を切ったら考え始める。5本まで減ったら引き切る。"><span class="kj-zones__a">まだ早い</span><span class="kj-zones__b">考え始める</span><span class="kj-zones__c">引き切る</span></div>
+<div class="kj-zones__scale" aria-hidden="true"><span style="left:0">多い</span><b style="left:50%">10本</b><b style="left:75%">5本</b><span style="right:0">0</span></div>
+</figure>
 
-### 残りの少ない店を探す
+引き切る費用は、残りの本数ぶんのくじ代です。
+それを、ラストワン賞の相場とくらべます。
+ものさしは、円ではなく「何回分」。
 
-残りが少ないほど、確実に取るための費用は下がります。店頭の掲示の見方や、オンラインでの残りの確かめ方は「[一番くじはどのくらいで売り切れる？確認方法と再入荷](/blog/ichiban-kuji-sell-out)」にあります。
+<figure class="kj-fig">
+<div class="kj-fig__title">引き切る回数と、ラストワン賞の相場<span class="kj-fig__sub">円は1回850円のとき</span></div>
+<div class="kj-cost__grid kj-cost__head"><span>残り</span><span>引き切る回数（1マス＝1回）</span><span style="text-align:right">相場が<br>上のくじ</span></div>
+<div class="kj-cost__grid kj-cost__mark" aria-hidden="true"><span></span><span><b style="left:45%">相場の真ん中＝9回分</b></span><span></span></div>
+<div class="kj-cost__grid kj-cost__row" role="img" aria-label="残り20本は20回分。相場の真ん中の9回分を11回分超える。相場が上だったくじは7%"><span class="kj-cost__n"><b>20本</b><small>17,000円</small></span><span class="kj-cost__track"><span class="kj-cells kj-cells--red" style="width:45%;--n:9"></span><span class="kj-cells kj-cells--gray" style="width:55%;--n:11"></span><span class="kj-cost__line" style="left:calc(45% - 2px)"></span></span><span class="kj-cost__pct">7%</span></div>
+<div class="kj-cost__grid kj-cost__row" role="img" aria-label="残り10本は10回分。相場の真ん中の9回分を1回分超える。相場が上だったくじは41%"><span class="kj-cost__n"><b>10本</b><small>8,500円</small></span><span class="kj-cost__track"><span class="kj-cells kj-cells--red" style="width:45%;--n:9"></span><span class="kj-cells kj-cells--gray" style="width:5%;--n:1"></span><span class="kj-cost__line" style="left:calc(45% - 2px)"></span></span><span class="kj-cost__pct">41%</span></div>
+<div class="kj-cost__grid kj-cost__row" role="img" aria-label="残り5本は5回分。相場の真ん中の9回分を超えない。相場が上だったくじは83%"><span class="kj-cost__n"><b>5本</b><small>4,250円</small></span><span class="kj-cost__track"><span class="kj-cells kj-cells--red" style="width:25%;--n:5"></span><span class="kj-cost__line" style="left:calc(45% - 2px)"></span></span><span class="kj-cost__pct">83%</span></div>
+<div class="kj-cost__grid kj-cost__row" role="img" aria-label="残り3本は3回分。相場の真ん中の9回分を超えない。相場が上だったくじは98%"><span class="kj-cost__n"><b>3本</b><small>2,550円</small></span><span class="kj-cost__track"><span class="kj-cells kj-cells--red" style="width:15%;--n:3"></span><span class="kj-cost__line" style="left:calc(45% - 2px)"></span></span><span class="kj-cost__pct">98%</span></div>
+<div class="kj-fig__legend"><span><span class="kj-sw kj-sw--me"></span>相場の真ん中までの回数</span><span><span class="kj-sw kj-sw--gray"></span>それを超える回数</span></div>
+<figcaption>2026年3〜10月に発売された82本。<br>落札相場（9/5〜11/1）と、引き切る費用をくらべました。<br>通常の賞のぶんは入れていません。</figcaption>
+</figure>
 
-### 残っている通常の賞も数に入れる
+マスが点線の内側なら、相場が上になりやすい。
+しかも、これはラストワン賞だけの比較。
+引いた本数ぶん、ほかの賞も手元に残ります。
 
-引き切ると、ラストワン賞といっしょに残っていた通常の賞も全部手に入ります。上の比較はラストワン賞だけで見ているので、人気の賞が残っていれば、引き切る意味はもっと大きくなります。
+冒頭の7本なら、考え始めていい本数です。
+発売中のくじの相場は、この記事の下に。
 
-[期待値計算ツール](/calc)でA賞やB賞も選んでおくと、そちらの平均の費用も同時にわかります。
+## いつ行けば残っているか
 
-### 残りの本数の確かめ方と、全部引くとき
+正直に言うと、ここは僕にもわかりません。
+残りは店ごと、日ごとにばらばらだからです。
+それでも、減り方にはおおまかな流れがある。
 
-残りは、店頭に貼ってある「残っている賞の表」で確かめます。公式の商品ページには「店舗へのお問い合わせはお控えください」とあるので、電話で残りを聞くのはやめておきましょう。
+<figure class="kj-fig">
+<div class="kj-fig__title">発売からの、残りの減り方</div>
+<div class="kj-tl">
+<span class="kj-tl__rail" aria-hidden="true"></span>
+<div class="kj-tl__col"><div class="kj-tl__stack" style="--cols:5" role="img" aria-label="残りが多い"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div><span class="kj-tl__dot" aria-hidden="true"></span><span class="kj-tl__when">発売〜3日</span><span class="kj-tl__what">残りはまだ多い<br>全部引くと高い</span></div>
+<div class="kj-tl__col"><div class="kj-tl__stack" style="--cols:4" role="img" aria-label="残りが減ってくる"><span></span><span></span><span></span><span></span></div><span class="kj-tl__dot" aria-hidden="true"></span><span class="kj-tl__when">数日〜1週間</span><span class="kj-tl__what">人気のくじは<br>売り切れる店も</span></div>
+<div class="kj-tl__col"><div class="kj-tl__stack" style="--cols:1" role="img" aria-label="残りがわずか"><span class="kj-tl__last"></span></div><span class="kj-tl__dot" aria-hidden="true"></span><span class="kj-tl__when">数週間</span><span class="kj-tl__what">入荷の多い店に<br>まだ残ることも</span></div>
+</div>
+<div class="kj-fig__tag">休日と夕方以降は、減りが早い</div>
+<figcaption>店や作品でかなり変わる、おおまかな傾向です。</figcaption>
+</figure>
 
-全部引くときは、レジで引きたい回数を伝えて買います。人気のくじは、1人あたりの回数を店で決めていることがあります。金額も大きくなるので、支払いの方法も先に考えておくと慌てません。
+結局いちばん確かなのは、自分の目で見ること。
+店の掲示か、ONLINEの箱で確かめてください。
 
-## ラストワン賞の落札相場 TOP5（くじのね調べ）
+<p class="kj-aside">発売日に行くか迷ったら、「<a href="/blog/ichiban-kuji-order">一番くじは引く順番・タイミングで有利不利はある？</a>」もどうぞ。</p>
 
-ヤフオクの落札価格を定期的に記録しているデータから、発売済みのくじのラストワン賞を、直近の落札相場（中央値）の高い順に並べました（2026年11月1日時点）。
+## 店頭と一番くじONLINEでの取り方
 
-| 順位 | ラストワン賞 | くじ（1回の価格） | 落札相場 | 取得日 |
-|---|---|---|---|---|
-| 1 | 六平千鉱 MASTERLISE ラストワンver. | 一番くじ カグラバチ（850円） | 約28,700円 | 10月30日 |
-| 2 | 浦原喜助 MASTERLISE | 一番くじ BLEACH Stirring Souls vol.4（850円） | 28,000円 | 10月8日 |
-| 3 | リヴァイ～人類最強の兵士～ MASTERLISE | 一番くじ 進撃の巨人 ～心臓を捧げよ～（850円） | 22,650円 | 10月31日 |
-| 4 | キン肉マンソルジャー MASTERLISE | 一番くじ キン肉マン 超人血盟軍（900円） | 19,000円 | 10月29日 |
-| 5 | アンビースト／オルガマリー・アニムスフィア フィギュア 1/7 Gracemaster | 一番くじ Fate/Grand Order 〜カルデアピックアップメモリー〜（850円） | 18,500円 | 10月31日 |
+店でも、ONLINEでも、やることは同じです。
+残りの少ない箱を見つけて、一気に引き切る。
+分けて引くと、その合間に先を越されることも。
 
-上の5つは、1回の値段の20倍を超える相場がついています。ただ、相場は発売直後が高く、だんだん下がることが多いので、売るつもりなら時期も気にしておきたいところです（「[一番くじ景品の相場はいつ下がる？](/blog/ichiban-kuji-price-drop)」）。
+<figure class="kj-fig">
+<div class="kj-fig__title">ラストワン賞を確実に取る手順</div>
+<div class="kj-steps">
+<span class="kj-steps__lane">店頭</span><span class="kj-steps__lane">一番くじONLINE</span>
+<div class="kj-step kj-step--first"><div class="kj-step__t"><span class="kj-step__n">1</span>掲示で残りを見る</div><div class="kj-step__d">店頭に貼ってある表</div></div>
+<div class="kj-step kj-step--first"><div class="kj-step__t"><span class="kj-step__n">1</span>少ない箱を選ぶ</div><div class="kj-step__d">残りが箱ごとに見える</div></div>
+<span class="kj-steps__chev" aria-hidden="true"></span><span class="kj-steps__chev" aria-hidden="true"></span>
+<div class="kj-step"><div class="kj-step__t"><span class="kj-step__n">2</span>レジで回数を伝える</div><div class="kj-step__d">回数の上限がある店も</div></div>
+<div class="kj-step"><div class="kj-step__t"><span class="kj-step__n">2</span>1決済の上限を見る</div><div class="kj-step__d">商品ページの値段の横</div></div>
+<span class="kj-steps__chev" aria-hidden="true"></span><span class="kj-steps__chev" aria-hidden="true"></span>
+<div class="kj-step kj-step--goal"><div class="kj-step__t"><span class="kj-step__n">3</span>まとめて引き切る</div><div class="kj-step__d">払い方も先に決める</div></div>
+<div class="kj-step kj-step--goal"><div class="kj-step__t"><span class="kj-step__n">3</span>1決済で引き切る</div><div class="kj-step__d">別に送料660円</div></div>
+</div>
+</figure>
 
-いまの相場は、各くじのページや[人気ランキング](/ranking/wanted)で見られます。
+残りを電話で聞くのは、やめておいてください。
+公式の商品ページに、「店舗へのお問い合わせはお控えください」とあります。
 
-※ 落札相場は、ヤフオクで落札された出品を検索して自動で集計した値です。別の品物が混ざることがあるので、目安として見てください。
+見落としやすいのが、箱に残っている通常の賞。
+引き切れば、それも全部ついてきます。
+B賞が残っている箱なら、話はかなり変わる。
 
-## ラストワン賞がもらえないのはどんなとき？
+<p class="kj-aside">ONLINEの細かい手順は、「<a href="/blog/ichiban-kuji-online">一番くじオンラインのラストワン賞の狙い方と売り切れ対策</a>」へ。<br>店頭の掲示の見方は、「<a href="/blog/ichiban-kuji-sell-out">一番くじはどのくらいで売り切れる？</a>」にまとめています。</p>
 
-もらえないのは、最後の1本をほかの人に先に引かれたときです。残っている箱を少しずつ引いていると、こうなることがあります。確実に取るなら、残りをまとめて引き切るしかありません。
+<div class="kj-cta"><p>店頭で残りがわかったら、そのまま計算できます。</p><a href="/calc">残りの本数で計算する</a></div>
 
-最後の1本を引いたら、引いた券の賞といっしょにラストワン賞を受け取ったか、その場で確かめてください。店で解決しないときは、BANDAI SPIRITSの[お客様相談センター](https://support.bandaispirits.co.jp/)に問い合わせられます。
+## ラストワン賞の落札相場 TOP5
+
+A賞より高値がつきやすい賞でもあります。
+
+<figure class="kj-fig">
+<div class="kj-fig__title">ラストワン賞とA賞、高いのは？</div>
+<div class="kj-stat"><b>73%</b><span>のくじで、ラストワン賞が上</span></div>
+<div class="kj-meter" role="img" aria-label="ラストワン賞のほうが高かったくじは73%"><span style="width:73%"></span></div>
+<div class="kj-meter__ends"><span>ラストワン賞が上</span><span>A賞が上・同じ</span></div>
+<figcaption>両方の相場がとれた78本でくらべました。<br>2026年11月1日時点、くじのね調べ。</figcaption>
+</figure>
+
+人気作のフィギュアは、さらに上。
+
+<figure class="kj-fig" style="--x:25.7%">
+<div class="kj-fig__title">落札相場を「何回分」で見ると</div>
+<div class="kj-rank__grid kj-rank__mark" aria-hidden="true"><span></span><span><b>相場の真ん中＝9回分</b></span><span></span></div>
+<div class="kj-rank__grid kj-rank__row"><span class="kj-rank__no kj-rank__no--top">1</span><span class="kj-rank__name"><b>六平千鉱 MASTERLISE ラストワンver.</b><small>カグラバチ（1回850円）</small></span><span class="kj-rank__price">約28,700円</span><span class="kj-rank__bar" role="img" aria-label="1回の値段の約34回分"><span style="width:97.1%"></span></span><span class="kj-rank__times">約34回分</span></div>
+<div class="kj-rank__grid kj-rank__row"><span class="kj-rank__no">2</span><span class="kj-rank__name"><b>浦原喜助 MASTERLISE</b><small>BLEACH Stirring Souls vol.4（850円）</small></span><span class="kj-rank__price">28,000円</span><span class="kj-rank__bar" role="img" aria-label="1回の値段の約33回分"><span style="width:94.3%"></span></span><span class="kj-rank__times">約33回分</span></div>
+<div class="kj-rank__grid kj-rank__row"><span class="kj-rank__no">3</span><span class="kj-rank__name"><b>リヴァイ〜人類最強の兵士〜 MASTERLISE</b><small>進撃の巨人 〜心臓を捧げよ〜（850円）</small></span><span class="kj-rank__price">22,650円</span><span class="kj-rank__bar" role="img" aria-label="1回の値段の約27回分"><span style="width:77.1%"></span></span><span class="kj-rank__times">約27回分</span></div>
+<div class="kj-rank__grid kj-rank__row"><span class="kj-rank__no">4</span><span class="kj-rank__name"><b>キン肉マンソルジャー MASTERLISE</b><small>キン肉マン 超人血盟軍（900円）</small></span><span class="kj-rank__price">19,000円</span><span class="kj-rank__bar" role="img" aria-label="1回の値段の約21回分"><span style="width:60%"></span></span><span class="kj-rank__times">約21回分</span></div>
+<div class="kj-rank__grid kj-rank__row"><span class="kj-rank__no">5</span><span class="kj-rank__name"><b>アンビースト／オルガマリー・アニムスフィア</b><small>Fate/Grand Order 〜カルデアピックアップメモリー〜（850円）</small></span><span class="kj-rank__price">18,500円</span><span class="kj-rank__bar" role="img" aria-label="1回の値段の約22回分"><span style="width:62.9%"></span></span><span class="kj-rank__times">約22回分</span></div>
+<figcaption>ヤフオクの落札相場の真ん中の値です。<br>2026年11月1日時点、くじのね調べ。<br>別の品が混ざることもあるので、目安として。</figcaption>
+</figure>
+
+相場は、発売直後がいちばん高いのがふつう。
+売るなら、早めに出すほうが有利です。
+
+<p class="kj-aside">どれくらい下がるかは、「<a href="/blog/ichiban-kuji-price-drop">一番くじ景品の相場はいつ下がる？</a>」にまとめました。<br>いまの相場は、くじのページと<a href="/ranking/wanted">人気ランキング</a>で。</p>
 
 ## よくある疑問
 
 ### Q. ラストワン賞とは何ですか？
-A. その箱（ロット）の最後の1本を引いた人だけがもらえる賞です。A賞などのように箱に入っているのではなく、「最後の1本」という順番で決まります。
+箱の最後の1本を引いた人が、もらえる賞です。
+箱の中ではなく、順番で決まります。
 
 ### Q. ラストワン賞は必ずもらえますか？
-A. 最後の1本を引けばもらえます。残りを自分で全部引けば確実で、残りの少ない店ほど安く済みます。
+最後の1本を引けば、手続きなしでもらえる。
+受け取ったかは、その場で確かめてください。
 
-### Q. ラストワン賞は通常の賞と同時にもらえますか？
-A. はい。最後の1本で引いた賞（たとえばD賞）と、ラストワン賞の両方がもらえます。
+### Q. 通常の賞と同時にもらえますか？
+はい。
+引いた賞とラストワン賞の、両方がもらえます。
 
-### Q. ラストワン賞は発売から何日後に出やすいですか？
-A. 決まった日数はありません。人気のくじは発売当日から数日で終わることもあれば、入荷の多い店では数週間残ることもあります。店頭の掲示か一番くじONLINEで、そのときの残りを見るのが確実です。
-
-### Q. ラストワン賞はどうやってもらうのですか？
-A. 特別な手続きはありません。最後の1本を普通に引けば、引いた賞といっしょに受け取れます。コツは、残りの少ない店とタイミングを選ぶことです。
+### Q. 発売から何日後に出やすいですか？
+決まった日数はありません。
+数日で終わるくじもあれば、数週間残る店もある。
 
 ### Q. 残りを全部引くことはできますか？
-A. 店によって、1人が引ける回数を決めていることがあります。買うときに、レジで引きたい回数を伝えてみてください。
+店によっては、1人の回数を決めています。
+レジで、引きたい回数を伝えてみてください。

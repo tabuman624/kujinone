@@ -62,18 +62,19 @@ export async function loadLatestKujiRows(): Promise<LatestKujiRow[]> {
     }))
 }
 
-function RowLink({ id, children }: { id: number; children: React.ReactNode }) {
+function RowLink({ id, first, children }: { id: number; first: boolean; children: React.ReactNode }) {
   return (
     <Link
       href={`/kuji/${id}`}
-      className="flex items-center justify-between gap-3 p-3 border border-stone-200 rounded-xl press hover:border-shu transition-colors"
+      className={`flex items-center justify-between gap-3 min-h-[60px] px-3.5 py-2.5 text-sumi hover:text-shu-ink ${first ? '' : 'border-t border-rule'}`}
     >
-      <div className="min-w-0">{children}</div>
-      <span className="text-shu text-sm flex-shrink-0">→</span>
+      {children}
     </Link>
   )
 }
 
+// 2026-12-01：コラムの「話しかける書き方」に合わせて見た目と文を作り直した。
+// 記事の「ものさしは何回分」に合わせて、右に「相場が1回の何回分か」を大きく出す。
 export default function LatestKujiTable({ rows }: { rows: LatestKujiRow[] }) {
   const priced = rows.filter(r => r.lastOne).slice(0, MAX_ROWS)
 
@@ -81,57 +82,53 @@ export default function LatestKujiTable({ rows }: { rows: LatestKujiRow[] }) {
     const examples = rows.slice(0, 3)
     if (examples.length === 0) return null
     return (
-      <div className="px-5 pb-6">
-        <h2 className="text-base font-black text-stone-800 mb-3">実際の商品で計算する</h2>
-        <p className="text-sm text-stone-600 mb-3 leading-relaxed">
-          現在発売中の商品で、残り{FALLBACK_REMAINING}本の時点からラストワン賞を確実に取る（残りを全部引く）場合の費用です。
-        </p>
-        <div className="space-y-2">
-          {examples.map(k => (
-            <RowLink key={k.id} id={k.id}>
-              <p className="text-sm font-bold text-stone-800 truncate">{k.title}</p>
-              <p className="text-xs text-stone-500 mt-0.5" style={num}>
-                残り{FALLBACK_REMAINING}本なら{(FALLBACK_REMAINING * k.price).toLocaleString()}円（1回{k.price.toLocaleString()}円×{FALLBACK_REMAINING}回）
-              </p>
+      <section aria-labelledby="latest-lo-h" className="px-5 pt-8">
+        <h2 id="latest-lo-h" className="font-maru font-black text-[19px] leading-snug">発売中のくじで見る</h2>
+        <p className="mt-2 text-[13.5px] leading-[1.85] text-ink-3">残り{FALLBACK_REMAINING}本から引き切る費用です。</p>
+        <div className="mt-3 bg-white border-[1.5px] border-line rounded-lg">
+          {examples.map((k, i) => (
+            <RowLink key={k.id} id={k.id} first={i === 0}>
+              <span className="min-w-0 text-[13px] font-bold truncate">{k.title}</span>
+              <span className="flex-shrink-0 font-maru font-black text-[15px]" style={num}>{(FALLBACK_REMAINING * k.price).toLocaleString()}円</span>
             </RowLink>
           ))}
         </div>
-      </div>
+      </section>
     )
   }
 
   return (
-    <div className="px-5 pb-6">
-      <h2 className="text-base font-black text-stone-800 mb-3">発売中の商品で見る、ラストワン賞の相場と残り本数</h2>
-      <p className="text-sm text-stone-600 mb-3 leading-relaxed">
-        発売から{WINDOW_DAYS}日以内の商品について、ラストワン賞の中古相場と、残りを全部引く費用（残り本数×1回の価格）がその相場以下になる残り本数を出しています。相場は毎日更新しています。
+    <section aria-labelledby="latest-lo-h" className="px-5 pt-8">
+      <h2 id="latest-lo-h" className="font-maru font-black text-[19px] leading-snug">発売中のくじのラストワン賞</h2>
+      <p className="mt-2 text-[13.5px] leading-[1.85] text-ink-3">
+        相場が、1回の何回分かを並べました。
+        <br />
+        残りがその本数以下なら、相場のほうが上です。
       </p>
-      <div className="space-y-2">
-        {priced.map(k => {
+      <div className="mt-3 bg-white border-[1.5px] border-line rounded-lg">
+        {priced.map((k, i) => {
           const lo = k.lastOne!
-          const breakEven = Math.floor(lo.value / k.price)
+          const times = Math.floor(lo.value / k.price)
           return (
-            <RowLink key={k.id} id={k.id}>
-              <p className="text-sm font-bold text-stone-800 truncate">{k.title}</p>
-              <p className="text-xs text-stone-500 mt-0.5" style={num}>
-                1回{k.price.toLocaleString()}円・ラストワン賞の{lo.source === 'auction' ? '落札相場' : '中古相場'} 約¥{lo.value.toLocaleString()}（{jaMonthDay(lo.updatedAt)}時点）
-              </p>
-              <p className="text-xs text-stone-700 mt-0.5" style={num}>
-                {breakEven < 1
-                  ? '相場が1回の価格より低い'
-                  : breakEven === 1
-                    ? '残りを全部引く費用が相場以下になるのは、最後の1本のときだけ'
-                    : breakEven < k.totalCount
-                      ? <>残りを全部引く費用が相場以下になるのは、<strong className="text-stone-800">残り{breakEven}本</strong>（{(breakEven * k.price).toLocaleString()}円）以下のとき</>
-                      : null}
-              </p>
+            <RowLink key={k.id} id={k.id} first={i === 0}>
+              <span className="min-w-0">
+                <span className="block text-[13px] font-bold leading-snug truncate">{k.title}</span>
+                <span className="block mt-0.5 text-[11px] text-ink-2" style={num}>
+                  1回{k.price.toLocaleString()}円・{lo.source === 'auction' ? '落札相場' : '中古相場'} 約{lo.value.toLocaleString()}円（{jaMonthDay(lo.updatedAt)}）
+                </span>
+              </span>
+              <span className="flex-shrink-0 text-right font-maru font-black text-[16px] leading-tight" style={num}>
+                {times < 1 ? '1回分未満' : `${times}回分`}
+              </span>
             </RowLink>
           )
         })}
       </div>
-      <p className="text-[11px] text-stone-400 mt-2 leading-relaxed">
-        相場は、販売価格（Yahoo!ショッピング）と落札価格（ヤフオクの中央値）の両方があるときは低い方を使っています。店頭の残り本数と見比べるときの目安です。
+      <p className="mt-2 text-[11px] leading-relaxed text-ink-2">
+        相場は、販売価格と落札価格の低いほう。
+        <br />
+        毎日更新しています。
       </p>
-    </div>
+    </section>
   )
 }
