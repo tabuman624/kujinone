@@ -22,17 +22,19 @@ export const metadata: Metadata = {
   openGraph: { title: `${title} | くじのね`, description, url: 'https://kujinone.com/data', ...OG_BASE },
 }
 
-// X の投稿の返信リンクがこの id を指す（tools/x-posts/build.py の TRIVIA_ANCHORS）。変えるときは両方直す。
+// X の投稿の返信リンクがこの id を指す（tools/x-posts/build.py の TRIVIA_ANCHORS）。id を変えるときは両方直す。
+// 見出しは 20px の太字なので、スマホで1行に収まる14字くらいまで。
 const SECTIONS = [
   { id: 'weekday', label: '何曜日に発売される？' },
-  { id: 'last-one', label: 'ラストワン賞はA賞より高い？' },
+  { id: 'last-one', label: 'ラストワン賞は、A賞より高い？' },
   { id: 'stores', label: 'どこで買える？' },
-  { id: 'convenience', label: 'そのコンビニでしか買えないくじ' },
+  { id: 'convenience', label: 'そのコンビニだけのくじは？' },
   { id: 'top-prize', label: 'いちばん相場が高い賞は？' },
-  { id: 'draws', label: 'A賞が出るまでの平均回数' },
-  { id: 'price-week', label: '発売1週間の相場の変化' },
-  { id: 'grade-ratio', label: '賞のランク別の相場' },
-]
+  { id: 'draws', label: 'A賞が出るまで、何回引く？' },
+  { id: 'price-week', label: '1週間で、相場はどう動く？' },
+  { id: 'grade-ratio', label: '相場は、1回の値段の何倍？' },
+] as const
+type SectionId = (typeof SECTIONS)[number]['id']
 
 const PAGE_SIZE = 1000
 
@@ -57,19 +59,66 @@ function monthRange(from: string, to: string): string {
   return from.slice(0, 4) === to.slice(0, 4) ? `${ym(from)}〜${Number(to.slice(5, 7))}月` : `${ym(from)}〜${ym(to)}`
 }
 
-// 横棒。数字は必ず文字でも出す（色や長さだけで読ませない）。長さは一番多い行を基準にする。
-function Bars({ rows, highlight, unit = '本', labelWidth = 'w-24' }: { rows: Bar[]; highlight?: string; unit?: string; labelWidth?: string }) {
+// 販売店の名前は、棒の横に収まるよう短くする（X の画像は元の名前のまま）
+const STORE_SHORT: Record<string, string> = {
+  一番くじ公式ショップ: '公式ショップ',
+  'コンビニ（どこか1つ）': 'どこかのコンビニ',
+  'ドラッグストア（一部）': 'ドラッグストア',
+}
+
+// 色：朱＝答えの行、灰＝そのほか（コラムの図と同じ）
+const GRAY = '#B5ACA4'
+
+// 見出しの行（11px）と数字の行（13px）で列をそろえるため、列の幅は px で書く
+const CONV_COLS = '100px minmax(0, 1fr) 62px'
+const RATIO_COLS = '76px minmax(0, 1fr) 48px 70px'
+
+// ---------------------------------------------------------------- 部品
+
+function Section({ id, children, more }: { id: SectionId; children: React.ReactNode; more?: { href: string; label: string } }) {
+  const label = SECTIONS.find(s => s.id === id)!.label
+  return (
+    <section id={id} aria-labelledby={`${id}-h`} className="scroll-mt-4 px-4 pt-8">
+      <h2 id={`${id}-h`} className="font-maru font-black text-[20px] leading-snug">{label}</h2>
+      <div className="mt-2.5 rounded-lg border-[1.5px] border-line bg-white p-3.5 text-[13px] leading-relaxed" style={num}>
+        {children}
+      </div>
+      {more && (
+        <Link href={more.href} className="flex items-center min-h-11 text-[13px] text-shu-ink hover:underline">
+          {more.label}
+        </Link>
+      )}
+    </section>
+  )
+}
+
+// 答えの数字。大きな数字は1つだけにする
+function Answer({ pre, big, post, sub }: { pre?: string; big: string; post?: string; sub: string }) {
+  return (
+    <>
+      <p className="flex flex-wrap items-baseline gap-x-1.5 gap-y-1 leading-tight">
+        {pre && <span className="text-[14px] font-bold">{pre}</span>}
+        <b className="font-maru font-black text-[30px] leading-none text-shu-ink">{big}</b>
+        {post && <span className="text-[14px] font-bold">{post}</span>}
+      </p>
+      <p className="mt-1.5 text-xs text-ink-2">{sub}</p>
+    </>
+  )
+}
+
+// 横の棒。数字は必ず文字でも出す（色や長さだけで読ませない）。長さは一番多い行を基準にする
+function Bars({ rows, highlight, unit = '本', labelWidth }: { rows: { label: string; count: number; pct: number }[]; highlight?: string; unit?: string; labelWidth: string }) {
   const max = Math.max(1, ...rows.map(r => r.count))
   return (
-    <div className="space-y-1.5" style={num}>
+    <div className="mt-3">
       {rows.map(r => (
-        <div key={r.label} className="flex items-center gap-2">
-          <span className={`text-xs text-stone-600 ${labelWidth} flex-shrink-0`}>{r.label}</span>
-          <div className="flex-1 h-3 bg-stone-100 rounded-full overflow-hidden">
-            <div className={`h-full rounded-full ${r.label === highlight ? 'bg-shu' : 'bg-stone-400'}`} style={{ width: `${(r.count / max) * 100}%` }} />
-          </div>
-          <span className="text-xs text-stone-700 w-24 text-right flex-shrink-0">
-            {r.pct}%（{r.count}{unit}）
+        <div key={r.label} className="grid items-center gap-x-2.5 min-h-[30px]" style={{ gridTemplateColumns: `${labelWidth} minmax(0, 1fr) 92px` }}>
+          <span className="text-[12.5px] font-bold leading-tight">{r.label}</span>
+          <span className="h-3 rounded-md bg-rule overflow-hidden" aria-hidden="true">
+            <span className="block h-full rounded-md" style={{ width: `${(r.count / max) * 100}%`, background: r.label === highlight ? 'var(--color-shu-fill)' : GRAY }} />
+          </span>
+          <span className="text-right text-xs text-ink-3 whitespace-nowrap">
+            <b className="font-maru font-black text-[14px] text-sumi">{r.pct}%</b>（{r.count}{unit}）
           </span>
         </div>
       ))}
@@ -77,28 +126,27 @@ function Bars({ rows, highlight, unit = '本', labelWidth = 'w-24' }: { rows: Ba
   )
 }
 
-function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
-  return (
-    <section id={id} className="scroll-mt-4 border-t border-stone-200 pt-6">
-      <h2 className="text-base font-black text-stone-800 mb-3">{title}</h2>
-      <div className="space-y-3 text-sm text-stone-700 leading-relaxed">{children}</div>
-    </section>
-  )
+function Say({ children }: { children: React.ReactNode }) {
+  return <p className="mt-3 text-[13px] leading-relaxed">{children}</p>
 }
 
-function Note({ children }: { children: React.ReactNode }) {
-  return <p className="text-[11px] text-stone-400 leading-relaxed">{children}</p>
-}
-
-function More({ href, children }: { href: string; children: React.ReactNode }) {
+// 図の注。1文ごとに改行する
+function Note({ lines }: { lines: (string | false | null | undefined)[] }) {
+  const shown = lines.filter((l): l is string => !!l)
   return (
-    <p>
-      <Link href={href} className="text-shu text-xs font-bold hover:underline">
-        {children} →
-      </Link>
+    <p className="mt-3 border-t border-rule pt-2 text-[11px] leading-[1.7] text-ink-2">
+      {shown.map((l, i) => (
+        <span key={i} className="block">{l}</span>
+      ))}
     </p>
   )
 }
+
+function Swatch({ color }: { color: string }) {
+  return <span className="kj-sw" style={{ background: color }} aria-hidden="true" />
+}
+
+// ---------------------------------------------------------------- ページ
 
 export default async function DataPage() {
   const [kuji, prizes, history] = await Promise.all([
@@ -108,220 +156,288 @@ export default async function DataPage() {
   ])
   const s = computeKujiStats(kuji, prizes, history, todayJst())
 
+  // 1. 曜日
   const wd = s.weekday
-  const day = (label: string) => wd.days.find(d => d.label === label)!
-  const weekRange = monthRange(wd.from, wd.to)
-  const storePct = (label: string) => s.stores.rows.find(r => r.label === label)?.pct ?? 0
-  const topA = s.topPrize.rows.find(r => r.label === 'A賞')!
+  const daysByCount = [...wd.days].sort((a, b) => b.count - a.count)
+  const topDay = daysByCount[0]
+  const secondDay = daysByCount[1]
+  const topTwoTenths = wd.total ? pyRound(((topDay.count + secondDay.count) / wd.total) * 10) : 0
+
+  // 2. ラストワン賞とA賞
   const lo = s.lastOneVsA
+  const loParts = [
+    { label: 'ラストワン賞が高い', count: lo.loHigher, color: 'var(--color-shu-fill)' },
+    { label: 'A賞が高い', count: lo.aHigher, color: '#8A817A' },
+    { label: '同じ', count: lo.same, color: '#D6D0CA' },
+  ].map(p => ({ ...p, pct: lo.kuji ? pyRound((p.count / lo.kuji) * 100) : 0 }))
+
+  // 3. 販売店
+  const storeRows: Bar[] = s.stores.rows.map(r => ({ ...r, label: STORE_SHORT[r.label] ?? r.label }))
+  const onlinePct = s.stores.rows.find(r => r.label === '一番くじONLINE')?.pct ?? 0
+
+  // 4. コンビニ別
+  const conv = s.convenience
+  const convKuji = s.stores.rows.find(r => r.label === 'コンビニ（どこか1つ）')?.count ?? 0
+  const onlySum = conv.rows.reduce((sum, r) => sum + r.only, 0)
+  const onlyPct = convKuji ? pyRound((onlySum / convKuji) * 100) : 0
+  const convMax = Math.max(1, ...conv.rows.map(r => r.total))
+  const allOnly = conv.rows.find(r => r.total >= 5 && r.only === r.total)
+
+  // 5. 相場1位の賞
+  const topA = s.topPrize.rows.find(r => r.label === 'A賞')!
+
+  // 7. 発売から1週間
   const pw = s.priceWeek
+
+  // 8. 賞のランク別
   const gr = s.gradeRatio
   const unitPrice = Math.trunc(gr.medianPrice)
+  const topGrade = [...gr.rows].sort((a, b) => b.medianRatio - a.medianRatio)[0]
+  const ratioMax = Math.max(1, ...gr.rows.map(r => r.medianRatio))
 
   return (
-    <main>
-      <div className="bg-stone-800 px-6 py-8 text-white">
-        <p className="text-xs font-bold tracking-widest text-stone-400 mb-1">DATA</p>
-        <h1 className="text-xl font-black">データで見る一番くじ</h1>
-      </div>
+    <main className="kj-text bg-ground pb-10">
+      {/* 2026-12 の作り直し：上は墨色の帯（くじページ・ランキングと同じ） */}
+      <header className="bg-sumi text-white px-4 pt-3 pb-5">
+        <nav aria-label="パンくずリスト" className="flex items-center gap-1 text-[11px] text-[#BDB5AF] mb-2.5">
+          <Link href="/" className="hover:text-white">ホーム</Link>
+          <span aria-hidden="true">›</span>
+          <span className="text-[#D6D3D1]">データで見る一番くじ</span>
+        </nav>
+        <h1 className="font-maru font-black text-[26px] leading-tight">データで見る一番くじ</h1>
+        <p className="mt-2 text-[12.5px] leading-[1.75] text-[#D6D3D1]">
+          くじのねが毎日集めている、一番くじの集計です。
+          <br />
+          数字は毎日、自動で計算し直しています。
+        </p>
+        {s.dataUpdatedAt && <p className="mt-2 text-[11px] text-[#BDB5AF]">最終更新 {jaMonthDay(s.dataUpdatedAt)}</p>}
+      </header>
 
-      <div className="px-6 py-8 space-y-8">
-        <div className="space-y-3 text-sm text-stone-700 leading-relaxed">
-          <p>
-            くじのねが毎日集めている一番くじのデータ（発売日・販売店・賞の構成・中古相場）を集計したページです。数字は、データの更新にあわせて毎日自動で計算し直しています。
-          </p>
-          {s.dataUpdatedAt && <p className="text-xs text-stone-500">データの最終更新：{jaMonthDay(s.dataUpdatedAt)}</p>}
-          <nav aria-label="このページの目次" className="bg-stone-50 border border-stone-200 rounded-xl p-4">
-            <p className="text-xs font-bold text-stone-500 mb-2">目次</p>
-            <ol className="grid sm:grid-cols-2 gap-x-4 gap-y-1.5 text-xs">
-              {SECTIONS.map((sec, i) => (
-                <li key={sec.id}>
-                  <a href={`#${sec.id}`} className="text-stone-700 hover:text-shu">
-                    {i + 1}. {sec.label}
-                  </a>
+      <nav aria-labelledby="data-toc" className="mx-4 mt-5 rounded-lg border-[1.5px] border-line bg-white">
+        <p id="data-toc" className="px-3.5 pt-2.5 pb-1.5 text-xs font-bold text-ink-2">
+          {SECTIONS.length}つの集計
+        </p>
+        <ol>
+          {SECTIONS.map((sec, i) => (
+            <li key={sec.id} className="border-t border-rule">
+              <a href={`#${sec.id}`} className="flex items-center gap-2.5 min-h-[42px] px-3.5 text-[13px] hover:text-shu-ink">
+                <span className="w-4 flex-shrink-0 font-maru font-black text-shu-ink">{i + 1}</span>
+                {sec.label}
+              </a>
+            </li>
+          ))}
+        </ol>
+      </nav>
+
+      <Section id="weekday" more={{ href: '/schedule', label: '今月・来月の発売日は、発売スケジュールで' }}>
+        <Answer pre={`${topDay.label}が`} big={`${topDay.pct}%`} sub={`${monthRange(wd.from, wd.to)}の${wd.total}本`} />
+        <Bars rows={wd.days.map(d => ({ ...d, label: d.label.slice(0, 1) }))} highlight={topDay.label.slice(0, 1)} labelWidth="1.4em" />
+        <Say>{secondDay.label}と合わせると、{topTwoTenths}割です。</Say>
+        <Note
+          lines={[
+            '発売日の曜日で数えています。',
+            wd.hasFuture && `${Number(wd.to.slice(5, 7))}月は、発表済みの予定です。`,
+          ]}
+        />
+      </Section>
+
+      <Section id="last-one" more={{ href: '/blog/ichiban-kuji-last-one', label: 'ラストワン賞の狙い方と、費用の目安' }}>
+        <Answer big={`${lo.loHigherPct}%`} post="のくじで、ラストワン賞が高い" sub={`両方に相場がある${lo.kuji}本のうち${lo.loHigher}本`} />
+        <div className="mt-3 flex h-4 gap-0.5 overflow-hidden rounded-md" role="img" aria-label={loParts.map(p => `${p.label} ${p.pct}%（${p.count}本）`).join('、')}>
+          {loParts.filter(p => p.count > 0).map(p => (
+            <span key={p.label} style={{ width: `${p.pct}%`, minWidth: 3, background: p.color }} />
+          ))}
+        </div>
+        <div className="kj-fig__legend" style={{ fontSize: 12 }}>
+          {loParts.map(p => (
+            <span key={p.label}>
+              <Swatch color={p.color} />
+              {p.label} {p.pct}%（{p.count}本）
+            </span>
+          ))}
+        </div>
+        <Say>真ん中の値で、A賞の{pyRound(lo.medianRatio, 1).toFixed(1)}倍です。</Say>
+        <Note lines={[`${ym(lo.fromMonth)}以降に発売し、7日以上たったくじ。`, '相場は、ヤフオクの落札価格の真ん中の値です。']} />
+      </Section>
+
+      <Section id="stores" more={{ href: '/schedule', label: 'くじごとの販売店は、発売スケジュールで' }}>
+        <Answer big={`${onlinePct}%`} post="のくじが、一番くじONLINEで買える" sub={`${ym(s.stores.fromMonth)}以降に発売の${s.stores.kuji}本`} />
+        <Bars rows={storeRows} highlight="一番くじONLINE" labelWidth="8em" />
+        <Note lines={['販売店は、一番くじ公式サイトの掲載どおりです。', '店によっては、置いていないこともあります。']} />
+      </Section>
+
+      <Section id="convenience" more={{ href: '/store', label: '取扱店から一番くじを探す' }}>
+        <Answer big={`${onlyPct}%`} post="のくじが、1つのコンビニだけ" sub={`コンビニで買える${convKuji}本のうち${onlySum}本`} />
+        <div className="mt-3 grid gap-x-2.5 text-[11px] text-ink-2" style={{ gridTemplateColumns: CONV_COLS }}>
+          <span />
+          <span />
+          <span className="text-right">だけ／全部</span>
+        </div>
+        {conv.rows.map(r => (
+          <div key={r.label} className="grid items-center gap-x-2.5 min-h-[30px]" style={{ gridTemplateColumns: CONV_COLS }}>
+            <span className="text-[12.5px] font-bold leading-tight">{r.label}</span>
+            <span className="flex h-3 gap-0.5" aria-hidden="true">
+              {r.only > 0 && <span className="rounded-sm" style={{ width: `${(r.only / convMax) * 100}%`, background: 'var(--color-shu-fill)' }} />}
+              {r.total - r.only > 0 && <span className="rounded-sm" style={{ width: `${((r.total - r.only) / convMax) * 100}%`, background: GRAY }} />}
+            </span>
+            <span className="text-right text-xs text-ink-3 whitespace-nowrap">
+              <b className="font-maru font-black text-[14px] text-sumi">{r.only}</b>／{r.total}本
+            </span>
+          </div>
+        ))}
+        <div className="kj-fig__legend" style={{ fontSize: 12 }}>
+          <span>
+            <Swatch color="var(--color-shu-fill)" />
+            そのコンビニだけ
+          </span>
+          <span>
+            <Swatch color={GRAY} />
+            ほかのコンビニにもある
+          </span>
+        </div>
+        {allOnly && <Say>{allOnly.label}は、{allOnly.total}本すべてがそこだけ。</Say>}
+        {conv.pairs.length > 0 && (
+          <>
+            <div className="kj-fig__sec">いっしょに置かれやすい組み合わせ</div>
+            <ul className="mt-2 flex flex-wrap gap-1.5">
+              {conv.pairs.map(p => (
+                <li key={p.label} className="rounded-md bg-ground px-2 py-1 text-xs text-ink-3">
+                  {p.label} <b className="text-sumi">{p.count}本</b>
                 </li>
               ))}
-            </ol>
-          </nav>
+            </ul>
+          </>
+        )}
+        <Note lines={['販売店は、一番くじ公式サイトの掲載どおりです。', '「だけ」のくじも、ONLINEや書店にあることがあります。']} />
+      </Section>
+
+      <Section id="top-prize" more={{ href: '/ranking/wanted', label: '人気の賞と今の相場は、欲しい賞ランキングで' }}>
+        <Answer big={`${topA.pct}%`} post="のくじで、A賞がいちばん高い" sub={`賞が4つ以上ある${s.topPrize.kuji}本（ラストワン賞は除く）`} />
+        <Bars rows={s.topPrize.rows} highlight="A賞" labelWidth="4.4em" />
+        <Say>ほかは、B賞から下の賞がいちばん高いくじです。</Say>
+        <Note lines={[`${ym(s.topPrize.fromMonth)}以降に発売し、7日以上たったくじ。`, '相場は、ヤフオクの落札価格の真ん中の値です。']} />
+      </Section>
+
+      <Section id="draws" more={{ href: '/calc', label: '賞と残りの本数を選んで計算する' }}>
+        <div className="kj-formula" style={{ marginTop: 0 }}>
+          <b style={{ fontSize: 15 }}>（総本数＋1）÷（A賞の本数＋1）</b>
+          <small>総本数は、仮に80本</small>
         </div>
+        <div className="mt-3 grid items-baseline gap-y-2" style={{ gridTemplateColumns: 'minmax(0, 1fr) auto' }}>
+          {[1, 2, 3].map(k => {
+            const avg = expectedDraws(80, k)
+            return (
+              <div key={k} className="contents">
+                <span className="text-ink-3">A賞が{k}本</span>
+                <span className="text-right font-maru font-black text-[17px]">平均{Number.isInteger(avg) ? avg : avg.toFixed(1)}回目</span>
+              </div>
+            )
+          })}
+        </div>
+        <Note
+          lines={[
+            '総本数は公表されていないので、80本は仮定です。',
+            '引いたくじは、箱に戻りません。',
+            'そのため80÷1ではなく、81÷2で40.5回になります。',
+          ]}
+        />
+      </Section>
 
-        <Section id="weekday" title="一番くじは何曜日に発売される？">
-          <p style={num}>
-            {weekRange}に発売された（予定を含む）一番くじ{wd.total}本を発売日の曜日で数えると、土曜日が{day('土曜日').count}本（{day('土曜日').pct}%）、金曜日が{day('金曜日').count}本（{day('金曜日').pct}%）でした。月〜木曜日の発売は、合わせて{wd.monThuTenths > 0 ? `${wd.monThuTenths}割ほど` : '1割未満'}です。
-          </p>
-          <Bars rows={wd.days} highlight={[...wd.days].sort((a, b) => b.count - a.count)[0]?.label} />
-          <Note>{weekRange}の発売日{wd.hasFuture ? `（${Number(wd.to.slice(5, 7))}月は発表済みの予定）` : ''}で数えています。</Note>
-          <More href="/schedule">今月・来月の発売日は発売スケジュールで</More>
-        </Section>
-
-        <Section id="last-one" title="ラストワン賞は、A賞より相場が高い？">
-          <p style={num}>
-            A賞とラストワン賞の両方に落札相場があるくじ{lo.kuji}本のうち、{lo.loHigherPct}%（{lo.loHigher}本）でラストワン賞の方が高い相場でした。ラストワン賞の相場がA賞の何倍かを並べると、真ん中の値は{pyRound(lo.medianRatio, 1).toFixed(1)}倍です。
-          </p>
-          <Bars
-            rows={[
-              { label: 'ラストワン賞が高い', count: lo.loHigher, pct: lo.loHigherPct },
-              { label: 'A賞が高い', count: lo.aHigher, pct: lo.kuji ? pyRound((lo.aHigher / lo.kuji) * 100) : 0 },
-              { label: '同じ', count: lo.same, pct: lo.kuji ? pyRound((lo.same / lo.kuji) * 100) : 0 },
-            ]}
-            highlight="ラストワン賞が高い"
-            labelWidth="w-28"
-          />
-          <Note>{ym(lo.fromMonth)}以降に発売し、発売から7日以上たったくじ。相場はヤフオクの落札価格の中央値です。</Note>
-          <More href="/blog/ichiban-kuji-last-one">ラストワン賞の狙い方と、費用の目安</More>
-        </Section>
-
-        <Section id="stores" title="一番くじはどこで買える？">
-          <p style={num}>
-            {ym(s.stores.fromMonth)}以降に発売された{s.stores.kuji}本のうち、一番くじONLINEで買えるくじは{storePct('一番くじONLINE')}%、どこかのコンビニで買えるくじは{storePct('コンビニ（どこか1つ）')}%でした。
-          </p>
-          <Bars rows={s.stores.rows} highlight="一番くじONLINE" labelWidth="w-32" />
-          <Note>販売店は一番くじ公式サイトの掲載どおりに数えています。店舗によっては取り扱いがない場合があります。</Note>
-          <More href="/schedule">くじごとの販売店は発売スケジュールから</More>
-        </Section>
-
-        <Section id="convenience" title="そのコンビニでしか買えないくじは？">
-          <p style={num}>
-            同じ{s.convenience.kuji}本を、買えるコンビニごとに数えました。「そのコンビニだけ」は、ほかのコンビニの掲載がないくじです（公式ショップや一番くじONLINE、書店などで買える場合はあります）。
-          </p>
-          <div className="overflow-x-auto">
-            <table className="w-full text-xs border-collapse" style={num}>
-              <thead>
-                <tr className="text-stone-400 border-b border-stone-200">
-                  <th className="text-left font-bold py-1.5 pr-2">コンビニ</th>
-                  <th className="text-right font-bold py-1.5 pr-2">買えるくじ</th>
-                  <th className="text-right font-bold py-1.5">そのコンビニだけ</th>
-                </tr>
-              </thead>
-              <tbody>
-                {s.convenience.rows.map(r => (
-                  <tr key={r.label} className="border-b border-stone-100 last:border-0">
-                    <td className="py-1.5 pr-2 text-stone-700">{r.label}</td>
-                    <td className="py-1.5 pr-2 text-right font-bold text-stone-800">{r.total}本</td>
-                    <td className="py-1.5 text-right text-stone-600">{r.only}本</td>
-                  </tr>
+      <Section id="price-week" more={{ href: '/blog/ichiban-kuji-price-drop', label: '相場が下がりやすい時期' }}>
+        {pw ? (
+          <>
+            <Answer big={`${pw.down.pct}%`} post="の賞が、7日後に下がった" sub={`発売日と7日後に相場がある${pw.prizes}賞（${pw.kuji}本）`} />
+            <div className="kj-stack" role="img" aria-label={`下がった${pw.down.pct}%、ほぼ同じ${pw.flat.pct}%、上がった${pw.up.pct}%`}>
+              {[
+                { bar: pw.down, cls: 'kj-stack__down' },
+                { bar: pw.flat, cls: 'kj-stack__flat' },
+                { bar: pw.up, cls: 'kj-stack__up' },
+              ]
+                .filter(x => x.bar.count > 0)
+                .map(x => (
+                  <span key={x.cls} className={x.cls} style={{ width: `${x.bar.pct}%` }}>
+                    {x.bar.pct >= 10 ? `${x.bar.pct}%` : ''}
+                  </span>
                 ))}
-              </tbody>
-            </table>
+            </div>
+            <div className="kj-fig__legend" style={{ fontSize: 12 }}>
+              <span>
+                <Swatch color="var(--color-down)" />
+                下がった {pw.down.count}賞
+              </span>
+              <span>
+                <Swatch color="#D6D0CA" />
+                ほぼ同じ {pw.flat.count}賞
+              </span>
+              <span>
+                <Swatch color="var(--color-shu-fill)" />
+                上がった {pw.up.count}賞
+              </span>
+            </div>
+            <Say>真ん中の賞で、発売日の約{pw.medianTenths}割です。</Say>
+            <Note
+              lines={[
+                `${pw.fromMonth === pw.toMonth ? `${pw.fromMonth}月` : `${pw.fromMonth}〜${pw.toMonth}月`}に発売したくじの賞です。`,
+                'ほぼ同じは、発売日から±5%未満。',
+                '7日で最高値が最安値の3倍以上の賞は、除きました。',
+                '別の品が混ざっている見込みが高いためです。',
+              ]}
+            />
+          </>
+        ) : (
+          <p>発売日と7日後の両方に相場がある賞が、まだありません。</p>
+        )}
+      </Section>
+
+      <Section id="grade-ratio" more={{ href: '/calc', label: '狙いの賞が出るまでの平均回数は、計算ページで' }}>
+        {topGrade && (
+          <Answer pre={`${topGrade.label}は、1回の`} big={`${topGrade.medianRatio}倍`} sub={`${ym(gr.fromMonth)}以降に発売の${gr.kuji}本・${gr.prizes.toLocaleString()}賞`} />
+        )}
+        <div className="mt-3 grid gap-x-2.5 text-[11px] text-ink-2" style={{ gridTemplateColumns: RATIO_COLS }}>
+          <span />
+          <span />
+          <span className="text-right">何倍</span>
+          <span className="text-right whitespace-nowrap">{unitPrice}円なら</span>
+        </div>
+        {gr.rows.map(r => (
+          <div key={r.label} className="grid items-center gap-x-2.5 min-h-[34px]" style={{ gridTemplateColumns: RATIO_COLS }}>
+            <span className="text-[12.5px] font-bold leading-tight">{r.label}</span>
+            <span className="h-3 rounded-md bg-rule overflow-hidden" aria-hidden="true">
+              <span className="block h-full rounded-md" style={{ width: `${(r.medianRatio / ratioMax) * 100}%`, background: r.label === topGrade?.label ? 'var(--color-shu-fill)' : GRAY }} />
+            </span>
+            <span className="text-right font-maru font-black text-[14px] whitespace-nowrap">{r.medianRatio}倍</span>
+            <span className="text-right text-xs text-ink-3 whitespace-nowrap">約{r.yen.toLocaleString()}円</span>
           </div>
-          {s.convenience.pairs.length > 0 && (
-            <p className="text-xs text-stone-600" style={num}>
-              よく一緒に扱われる組み合わせ：{s.convenience.pairs.map(p => `${p.label} ${p.count}本`).join('、')}
-            </p>
-          )}
-          <Note>販売店は一番くじ公式サイトの掲載どおりに数えています。</Note>
-          <More href="/store">取扱店から一番くじを探す</More>
-        </Section>
+        ))}
+        <Note
+          lines={[
+            '相場を、そのくじの1回の値段で割った倍率です。',
+            'どれも、真ん中の値です。',
+            `「${unitPrice}円なら」は、1回の値段の真ん中の値で換算。`,
+          ]}
+        />
+      </Section>
 
-        <Section id="top-prize" title="いちばん相場が高い賞は、A賞？">
-          <p style={num}>
-            賞が4つ以上あり、A賞の相場が取れているくじ{s.topPrize.kuji}本で、相場がいちばん高かった賞（ラストワン賞を除く）を数えると、A賞だったのは{topA.pct}%でした。ほかのくじでは、B賞から下のどれかの賞がいちばん高い相場でした。
-          </p>
-          <Bars rows={s.topPrize.rows} highlight="A賞" />
-          <Note>{ym(s.topPrize.fromMonth)}以降に発売し、発売から7日以上たったくじ。相場はヤフオクの落札価格の中央値です。</Note>
-          <More href="/ranking/wanted">人気の賞と今の相場は、欲しい賞ランキングで</More>
-        </Section>
-
-        <Section id="draws" title="A賞が出るまで、平均で何回引く？">
-          <p>
-            1本しかないA賞が出るまでの平均回数は、（総本数＋1）÷（A賞の本数＋1）で計算できます。総本数を80本と仮定すると、81÷2で平均40.5回です。
-          </p>
-          <div className="overflow-x-auto">
-            <table className="w-full text-xs border-collapse" style={num}>
-              <thead>
-                <tr className="text-stone-400 border-b border-stone-200">
-                  <th className="text-left font-bold py-1.5 pr-2">A賞の本数（総本数80本と仮定）</th>
-                  <th className="text-right font-bold py-1.5">平均</th>
-                </tr>
-              </thead>
-              <tbody>
-                {[1, 2, 3].map(k => {
-                  const avg = expectedDraws(80, k)
-                  return (
-                    <tr key={k} className="border-b border-stone-100 last:border-0">
-                      <td className="py-1.5 pr-2 text-stone-700">{k}本</td>
-                      <td className="py-1.5 text-right font-bold text-stone-800">{Number.isInteger(avg) ? avg : avg.toFixed(1)}回目</td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
-          <Note>
-            1ロットの総本数はメーカーから公表されていないため、80本は仮定です。引いたくじは箱に戻らないので、80÷1ではなく（80＋1）÷（1＋1）になります。
-          </Note>
-          <More href="/calc">賞と残り本数を選んで計算する</More>
-        </Section>
-
-        <Section id="price-week" title="発売から1週間で、相場は上がる？下がる？">
-          {pw ? (
-            <>
-              <p style={num}>
-                発売日と7日後の両方に落札相場の記録がある{pw.prizes}賞（くじ{pw.kuji}本）を比べると、{pw.down.pct}%の賞で、7日後の相場が発売日より下がっていました。真ん中の賞で、発売日の約{pw.medianTenths}割です。
-              </p>
-              <Bars rows={[pw.down, pw.flat, pw.up]} highlight={pw.down.label} unit="賞" labelWidth="w-36" />
-              <Note>
-                {pw.fromMonth === pw.toMonth ? `${pw.fromMonth}月` : `${pw.fromMonth}〜${pw.toMonth}月`}
-                に発売したくじの賞。発売日から7日後までに、最高値が最安値の3倍以上になった賞は、別の商品の混入などの可能性があるため除いています。
-              </Note>
-            </>
-          ) : (
-            <p>発売日と7日後の両方に相場の記録がある賞が、まだありません。</p>
-          )}
-          <More href="/blog/ichiban-kuji-price-drop">相場が下がりやすいタイミング</More>
-        </Section>
-
-        <Section id="grade-ratio" title="賞のランク別、相場は1回の値段の何倍？">
-          <p>落札相場を、そのくじの1回の価格で割った倍率を、賞のランク別に並べました（それぞれ真ん中の値）。</p>
-          <div className="overflow-x-auto">
-            <table className="w-full text-xs border-collapse" style={num}>
-              <thead>
-                <tr className="text-stone-400 border-b border-stone-200">
-                  <th className="text-left font-bold py-1.5 pr-2">賞</th>
-                  <th className="text-right font-bold py-1.5 pr-2">1回の何倍</th>
-                  <th className="text-right font-bold py-1.5 pr-2">1回{unitPrice}円なら</th>
-                  <th className="text-right font-bold py-1.5">賞の数</th>
-                </tr>
-              </thead>
-              <tbody>
-                {gr.rows.map(r => (
-                  <tr key={r.label} className="border-b border-stone-100 last:border-0">
-                    <td className="py-1.5 pr-2 text-stone-700 whitespace-nowrap">{r.label}</td>
-                    <td className="py-1.5 pr-2 text-right font-bold text-stone-800">{r.medianRatio}倍</td>
-                    <td className="py-1.5 pr-2 text-right text-stone-600 whitespace-nowrap">約{r.yen.toLocaleString()}円</td>
-                    <td className="py-1.5 text-right text-stone-500">{r.prizes}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <Note>
-            {ym(gr.fromMonth)}以降に発売し、発売から7日以上たったくじ{gr.kuji}本・{gr.prizes}賞。「1回{unitPrice}円なら」は、掲載しているくじの1回の価格の真ん中の値で換算した目安です。
-          </Note>
-          <More href="/calc">狙いの賞が出るまでの平均回数は、計算ページで</More>
-        </Section>
-
-        <section className="border-t border-stone-200 pt-6">
-          <h2 className="text-base font-black text-stone-800 mb-3">集計の方法</h2>
-          <ul className="space-y-2 text-xs text-stone-600 leading-relaxed">
-            <li>・発売日・価格・販売店・賞の構成は、一番くじ公式サイトの掲載情報を毎日取得したものです。</li>
-            <li>・相場は、ヤフオクの落札価格の中央値です。発売日以降に取得したもので、発売から7日以上たったくじの賞だけを使っています。</li>
-            <li>・割合は四捨五入しているため、合計が100%にならないことがあります。</li>
-            <li>
-              ・
-              <a href={X_URL} target="_blank" rel="noopener noreferrer" className="text-shu hover:underline">
-                X（{X_HANDLE}）
-              </a>
-              の豆知識の投稿は、このページと同じ計算の、投稿した時点の数字です。
-            </li>
-          </ul>
-          <p className="mt-3 text-xs">
-            <Link href="/method" className="text-shu hover:underline">
-              期待値の計算方法とデータの出典
-            </Link>
-          </p>
-        </section>
-      </div>
+      <section aria-labelledby="how-h" className="px-4 pt-10">
+        <h2 id="how-h" className="font-maru font-black text-[17px]">集計の方法</h2>
+        <ul className="mt-2.5 space-y-1 text-[12.5px] leading-[1.85] text-ink-3">
+          <li>発売日・値段・販売店・賞は、公式サイトの掲載から。</li>
+          <li>毎日、取り直しています。</li>
+          <li>相場は、ヤフオクの落札価格の真ん中の値です。</li>
+          <li>発売から7日以上たったくじの賞だけを使います。</li>
+          <li>割合は四捨五入なので、足して100%にならないことも。</li>
+          <li>
+            <a href={X_URL} target="_blank" rel="noopener noreferrer" className="text-shu-ink hover:underline">
+              X（{X_HANDLE}）
+            </a>
+            の豆知識も、同じ計算です。
+          </li>
+          <li>数字は、投稿した時点のものです。</li>
+        </ul>
+        <Link href="/method" className="flex items-center min-h-11 text-[13px] text-shu-ink hover:underline">
+          期待値の計算方法とデータの出どころ
+        </Link>
+      </section>
     </main>
   )
 }

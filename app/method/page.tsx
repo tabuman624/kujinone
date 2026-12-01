@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { supabase } from '../lib/supabase'
+import { jaFullDate } from '../lib/jst'
 
 export const metadata: Metadata = {
   title: '期待値の計算方法',
@@ -10,6 +11,55 @@ export const metadata: Metadata = {
 
 // データの更新頻度は1日1回のcronなので、頻繁な再検証は不要。
 export const revalidate = 86400
+
+// 2026-12 の作り直し（「景品の札」の見た目と、1文1行の書き方）。
+// 書いてある中身は、今の作りに合わせている。変えたら、ここも直す。
+// - 平均の回数・ラストワン賞の費用と分かれ目：app/kuji/[id]/BeforeDraw.tsx、app/lib/ev.ts
+// - 買うなら／売るなら：app/kuji/[id]/PrizeBoard.tsx、app/lib/priceFreshness.ts（60日・5倍）
+// - 落札を取り直す間隔：app/api/cron/update-prices/route.ts
+// - 販売価格の取り直し：app/api/market-price/route.ts（計算ページから）、scripts/fetch_prize_prices.py
+// - まとめ売り・別のくじの品を除く：app/lib/priceMatch.ts
+
+function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
+  return (
+    <section aria-labelledby={id} className="px-4 pt-9">
+      <h2 id={id} className="font-maru font-black text-[20px] leading-snug">{title}</h2>
+      {children}
+    </section>
+  )
+}
+
+// 本文。1文ごとに改行する
+function Lines({ lines }: { lines: React.ReactNode[] }) {
+  return (
+    <p className="mt-3 text-[14px] leading-[1.9]">
+      {lines.map((l, i) => (
+        <span key={i} className="block">{l}</span>
+      ))}
+    </p>
+  )
+}
+
+function Way({ name, what, note }: { name: string; what: string; note: string }) {
+  return (
+    <div className="kj-ways__row">
+      <span className="kj-ways__name">{name}</span>
+      <span className="kj-ways__what">
+        <b>{what}</b>
+        {note}
+      </span>
+    </div>
+  )
+}
+
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-md bg-ground px-3 py-2.5">
+      <p className="text-[11px] text-ink-2">{label}</p>
+      <p className="mt-0.5 font-maru font-black text-[17px] tabular-nums">{value}</p>
+    </div>
+  )
+}
 
 export default async function MethodPage() {
   const [
@@ -33,96 +83,165 @@ export default async function MethodPage() {
   const priceLastUpdated = priceTimestamps.length > 0 ? priceTimestamps.sort().at(-1)! : null
 
   return (
-    <main>
-      <div className="bg-stone-800 px-6 py-8 text-white">
-        <p className="text-xs font-bold tracking-widest text-stone-400 mb-1">METHOD</p>
-        <h1 className="text-xl font-black">期待値の計算方法</h1>
-      </div>
+    <main className="kj-text bg-ground pb-10">
+      {/* 上は墨色の帯（くじページ・ランキングと同じ） */}
+      <header className="bg-sumi text-white px-4 pt-3 pb-5">
+        <nav aria-label="パンくずリスト" className="flex items-center gap-1 text-[11px] text-[#BDB5AF] mb-2.5">
+          <Link href="/" className="hover:text-white">ホーム</Link>
+          <span aria-hidden="true">›</span>
+          <span className="text-[#D6D3D1]">期待値の計算方法</span>
+        </nav>
+        <h1 className="font-maru font-black text-[26px] leading-tight">期待値の計算方法</h1>
+        <p className="mt-2 text-[12.5px] leading-[1.75] text-[#D6D3D1]">
+          くじのねの数字を、どう出しているか。
+          <br />
+          式と、データの出どころをまとめました。
+        </p>
+      </header>
 
-      <div className="px-6 py-8 space-y-8 text-sm text-stone-700 leading-relaxed">
-        <section>
-          <h2 className="text-base font-black text-stone-800 mb-3">1. 掲載している数値について</h2>
-          <p>「本数別の平均回数」は、<strong className="text-stone-800">目当ての賞が出るまでに平均何回引く必要があるか</strong>を示す指標です。残り本数は実店舗の在庫を取得できないため、1本・2本・3本という仮定のシナリオで計算しています。</p>
-          <p className="mt-2">発売済みの商品については、A賞〜C賞クラスの「上位賞の中古相場」を、Yahoo!ショッピング・ヤフオクの実際の価格から賞ごとに集計して表示しています。<strong className="text-stone-800">これは特定の賞の相場そのものであり、くじを引いた場合に平均いくら得をするかを計算したものではありません。</strong>下位賞を含めた「1回あたりの損得」のような単一の金額は、各賞の残り本数が公開されておらず正確に計算できないため、あえて表示していません。</p>
-          <p className="mt-2">ラストワン賞があるくじについては、「ラストワン賞を確実に取る費用」（残り本数×1回の価格）を例とあわせて表示しています。ラストワン賞は抽選ではなく<strong className="text-stone-800">最後の1本を引いた人がもらえる賞</strong>のため、残りが2本以上ある時点で1回引いて当たる確率は0%で、確率としては表せません。確定的に言えるのは「残りをすべて自分で引けば確実に手に入る」ことなので、その費用（相場データに依存しない値）を示しています。途中で他の人が引けば、実際にはもっと少ない回数で済むこともあります。</p>
-        </section>
-
-        <section>
-          <h2 className="text-base font-black text-stone-800 mb-3">2. 計算式</h2>
-          <div className="bg-stone-50 border border-stone-200 rounded-xl p-4 font-mono text-xs leading-relaxed overflow-x-auto">
-            <p>本数別の平均回数 = (残り総本数 + 1) ÷ (狙い賞の残り本数 + 1)</p>
-            <p className="mt-2">ラストワン賞を確実に取る費用 = 残り総本数 × 1回の価格</p>
+      <Section id="m-numbers" title="出している数字">
+        <div className="kj-fig">
+          <div className="kj-fig__title">くじのページと計算ページの数字</div>
+          <div className="mt-1.5">
+            <Way name="平均の回数" what="目当ての賞が、何回目に出るか" note="目当ての賞が1〜3本のとき" />
+            <Way name="買うなら" what="いま売られている値段" note="賞ごとの相場" />
+            <Way name="売るなら" what="ヤフオクで売れた値段" note="賞ごとの相場と、その上げ下げ" />
+            <Way name="ラストワン賞" what="確実に取る費用" note="残りを全部、自分で引いたとき" />
           </div>
-          <p className="mt-2 text-stone-500">平均回数の計算で単純な「総本数 ÷ 残り本数」ではなくこの式を使うのは、引くごとに母数が減っていく非復元抽出（一番くじは引いたくじが箱に戻らない）の期待値として正しい形だからです。</p>
-        </section>
+        </div>
+        <Lines lines={['1回あたりの損得は、出していません。', '賞ごとの残りが、わからないからです。', 'かわりに、目当ての賞ごとの数字を出します。']} />
+        <Lines
+          lines={[
+            'ラストワン賞は、最後の1本を引いた人の賞。',
+            '確率では表せないので、費用で見せています。',
+            '途中でほかの人が引けば、もっと安く済みます。',
+            '相場があれば、見合う残りの本数も出します。',
+          ]}
+        />
+      </Section>
 
-        <section>
-          <h2 className="text-base font-black text-stone-800 mb-3">3. データの出典と更新頻度</h2>
-          <ul className="space-y-2">
-            <li className="flex items-start gap-2">
-              <span className="text-shu font-bold mt-0.5">•</span>
-              <span>商品・賞構成データ（発売日、賞のラインナップなど）は公式発表やオンライン上の公開情報をもとに、1日1回自動更新しています。</span>
-            </li>
-            <li className="flex items-start gap-2">
-              <span className="text-shu font-bold mt-0.5">•</span>
-              <span>想定市場価値は、Yahoo!ショッピングの販売価格とヤフオクの落札価格帯を取得して算出しています。発売7日以内は毎日全件、発売8〜30日は毎日一部ずつローテーションで、発売31〜90日は週1回一部ずつローテーションで再取得しています。取得から60日以上経過したデータはページ上の表示から除外しています。</span>
-            </li>
-          </ul>
-        </section>
-
-        <section>
-          <h2 className="text-base font-black text-stone-800 mb-3">4. 計算の限界（正直に書きます）</h2>
-          <ul className="space-y-2">
-            <li className="flex items-start gap-2">
-              <span className="text-shu font-bold mt-0.5">•</span>
-              <span>一番くじの総本数は公式には非公開です。公開されている商品は実測値を使い、非公開の商品は一般的なロット構成である<strong className="text-stone-800">80本と仮定</strong>して計算しています。</span>
-            </li>
-            <li className="flex items-start gap-2">
-              <span className="text-shu font-bold mt-0.5">•</span>
-              <span>各賞の残り本数も店舗ごとに異なり、リアルタイムには取得できません。当サイトの「残り本数」はすべて<strong className="text-stone-800">仮定のシナリオ</strong>です。実際の残り本数は、店頭に置かれている半券表などでご確認ください。</span>
-            </li>
-            <li className="flex items-start gap-2">
-              <span className="text-shu font-bold mt-0.5">•</span>
-              <span>市場価値は日々変動します。掲載している相場はあくまで購入判断の参考値であり、実際の取引価格と異なる場合があります。</span>
-            </li>
-          </ul>
-        </section>
-
-        <section>
-          <h2 className="text-base font-black text-stone-800 mb-3">5. 免責</h2>
-          <p>当サイトは一番くじの購入を推奨するものではありません。また、掲載している計算結果の正確性を保証するものではありません。実際の購入判断は、ご自身の責任で行っていただくようお願いします。</p>
-          <p className="mt-4 text-xs text-stone-400">
-            サイトの運営方針については<Link href="/about" className="text-shu hover:underline mx-1">このサイトについて</Link>もご覧ください。
+      <Section id="m-formula" title="計算の式">
+        <div className="kj-fig">
+          <div className="kj-fig__title">目当ての賞が出るまでの、平均の回数</div>
+          <div className="kj-formula">
+            <b>（残り＋1）÷（目当ての本数＋1）</b>
+          </div>
+          <p className="kj-formula__ex">
+            残り80本で、目当てが1本なら
+            <br />
+            <b>81÷2＝平均40.5回目</b>
           </p>
-        </section>
-
-        <section>
-          <h2 className="text-base font-black text-stone-800 mb-3">6. データ更新状況</h2>
-          <p className="mb-3">当サイトのデータは自動スクレイピングにより日次で更新しています。現在の蓄積状況は以下の通りです。</p>
-          <div className="bg-stone-50 border border-stone-200 rounded-xl p-4 space-y-2 text-xs">
-            <div className="flex items-center justify-between">
-              <span className="text-stone-500">掲載くじ件数</span>
-              <span className="font-bold text-stone-800" style={{ fontVariantNumeric: 'tabular-nums' }}>{(kujiCount ?? 0).toLocaleString()}件</span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-stone-500">相場データ蓄積数</span>
-              <span className="font-bold text-stone-800" style={{ fontVariantNumeric: 'tabular-nums' }}>{(priceHistoryCount ?? 0).toLocaleString()}件</span>
-            </div>
-            {productLastUpdated && (
-              <div className="flex items-center justify-between pt-2 border-t border-stone-200">
-                <span className="text-stone-500">商品データ最終更新</span>
-                <span className="font-bold text-stone-800" style={{ fontVariantNumeric: 'tabular-nums' }}>{productLastUpdated.slice(0, 10)}</span>
-              </div>
-            )}
-            {priceLastUpdated && (
-              <div className="flex items-center justify-between">
-                <span className="text-stone-500">相場データ最終更新</span>
-                <span className="font-bold text-stone-800" style={{ fontVariantNumeric: 'tabular-nums' }}>{priceLastUpdated.slice(0, 10)}</span>
-              </div>
-            )}
+        </div>
+        <div className="kj-fig">
+          <div className="kj-fig__title">ラストワン賞を確実に取る費用</div>
+          <div className="kj-formula">
+            <b>残りの本数×1回の値段</b>
           </div>
-        </section>
-      </div>
+          <p className="kj-formula__ex">
+            残り10本・1回850円なら
+            <br />
+            <b>8,500円</b>
+          </p>
+        </div>
+        <Lines
+          lines={[
+            '引いたくじは、箱に戻りません。',
+            '引くほど残りが減るので、80÷1にはならない。',
+            <>
+              ＋1のわけは、「
+              <Link href="/blog/ichiban-kuji-how-many" className="text-shu-ink underline underline-offset-[3px] decoration-1">
+                何回引けば当たる？
+              </Link>
+              」へ。
+            </>,
+          ]}
+        />
+      </Section>
+
+      <Section id="m-source" title="データの出どころ">
+        <div className="kj-fig">
+          <div className="kj-fig__title">どこから取っているか</div>
+          <div className="mt-1.5">
+            <Way name="くじと賞" what="一番くじ公式サイトの掲載" note="毎日1回、取り直す" />
+            <Way name="売れた値段" what="ヤフオクの落札価格" note="同じ賞の落札の、真ん中の値" />
+            <Way name="売っている値段" what="通販の販売価格" note="Yahoo!ショッピングなど" />
+          </div>
+        </div>
+        <div className="kj-fig">
+          <div className="kj-fig__title">ヤフオクの落札を取り直す間隔</div>
+          <div className="kj-vtl">
+            <div className="kj-vtl__stage kj-vtl__stage--goal">
+              <span className="kj-vtl__when">〜7日</span>
+              <span className="kj-vtl__items">
+                <span>毎日、すべての賞</span>
+              </span>
+            </div>
+            <div className="kj-vtl__stage">
+              <span className="kj-vtl__when">8〜30日</span>
+              <span className="kj-vtl__items">
+                <span>毎日、少しずつ順番に</span>
+              </span>
+            </div>
+            <div className="kj-vtl__stage">
+              <span className="kj-vtl__when">31〜90日</span>
+              <span className="kj-vtl__items">
+                <span>土曜日に、少しずつ順番に</span>
+              </span>
+            </div>
+          </div>
+          <figcaption>日数は、発売日から数えています。</figcaption>
+        </div>
+        <Lines
+          lines={[
+            'よく見られているくじは、別の枠です。',
+            '31日をすぎても、毎日少しずつ取り直します。',
+            '計算ページを開いたときも、販売価格を取り直す。',
+          ]}
+        />
+        <Lines
+          lines={[
+            'まとめ売りや、別のくじの品は除きます。',
+            '60日をすぎた相場は、計算に使いません。',
+            '販売価格と落札価格が5倍以上ちがうと、出さない。',
+            'どちらかを取り違えている見込みが高いためです。',
+          ]}
+        />
+      </Section>
+
+      <Section id="m-unknown" title="わからないこと">
+        <div className="kj-fig">
+          <div className="kj-fig__title">仮定で計算しているもの</div>
+          <div className="mt-1.5">
+            <Way name="総本数" what="公表されていない" note="80本と仮定。わかるくじは、その本数" />
+            <Way name="店の残り" what="店ごとにちがう" note="店頭の掲示を見て、計算ページへ" />
+            <Way name="相場" what="毎日動く" note="売り買いの値段と、ちがうことも" />
+          </div>
+        </div>
+        <Lines lines={['わからない数字は、仮定だと書いています。']} />
+      </Section>
+
+      <Section id="m-stance" title="このサイトの立場">
+        <Lines
+          lines={[
+            'くじのねは、引くことをすすめていません。',
+            '数字にまちがいがあることも、あります。',
+            '引くかどうかは、ご自身で決めてください。',
+          ]}
+        />
+        <Link href="/about" className="flex items-center min-h-11 text-[13px] text-shu-ink hover:underline">
+          このサイトについて
+        </Link>
+      </Section>
+
+      <Section id="m-amount" title="データの量">
+        <div className="mt-3 grid grid-cols-2 gap-2 rounded-lg border-[1.5px] border-line bg-white p-3">
+          <Stat label="掲載しているくじ" value={`${(kujiCount ?? 0).toLocaleString()}件`} />
+          <Stat label="相場の記録" value={`${(priceHistoryCount ?? 0).toLocaleString()}件`} />
+          {productLastUpdated && <Stat label="くじの最終更新" value={jaFullDate(productLastUpdated)} />}
+          {priceLastUpdated && <Stat label="相場の最終更新" value={jaFullDate(priceLastUpdated)} />}
+        </div>
+        <Lines lines={['公式サイトと相場を、毎日自動で集めています。']} />
+      </Section>
     </main>
   )
 }
