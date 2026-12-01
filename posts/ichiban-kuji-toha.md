@@ -4,146 +4,187 @@ date: 2026-10-24
 updated: 2026-12-01
 category: 基礎
 summary: 一番くじはハズレなしのキャラクターくじ。1回の値段は750〜900円が中心（2026年8〜12月発売98件の中央値790円）。何賞まであるか、どこで買えるか、店頭での買い方を、くじのねの登録データで解説します。
+style: talk
+author: くじのね運営
 ---
+
+<p class="kj-lead">コンビニのレジ横に、一番くじのポスター。<br>好きな作品のフィギュアが並んでいる。<br>でも、1回いくらで、何が当たるのか。<br>引く前に、そこが気になっていませんか？</p>
+
+**僕は、一番くじを「運だけのくじ」ではなく、「計算できるくじ」だと考えます。**
+引いたくじが箱に戻らないので、残りの本数から、出る確率を数えられるからです。
+まずは、仕組みと値段から。
 
 ## 一番くじとは？
 
-一番くじ（いちばんくじ・1番くじとも書きます）は、バンダイスピリッツのキャラクターくじです。ハズレはなく、引けば必ず何かの賞がもらえます。
+バンダイスピリッツのキャラクターくじです。
+ハズレはなく、引けば必ず何かの賞がもらえる。
+コンビニや書店、ホビーショップで買えます。
+ガチャとの違いは、くじが箱に戻らないこと。
 
-コンビニやホビーショップ、書店、公式のオンラインくじなどで売られています。景品は、ドラゴンボール・ワンピース・鬼滅の刃・呪術廻戦といったアニメやゲームのフィギュアやグッズです。
+<figure class="kj-fig kj-cmp--wide">
+<div class="kj-fig__title">A賞が出る確率<span class="kj-fig__sub">1回あたり</span></div>
+<div class="kj-cmp__row" style="margin-top:8px"><span class="kj-cmp__name">残り80本</span><span class="kj-cmp__bar kj-cmp__bar--hi" style="width:12.5%" role="img" aria-label="残り80本なら1.25%"></span><span class="kj-cmp__val">1.25%</span></div>
+<div class="kj-cmp__row"><span class="kj-cmp__name">残り40本</span><span class="kj-cmp__bar kj-cmp__bar--hi" style="width:25%" role="img" aria-label="残り40本なら2.5%"></span><span class="kj-cmp__val">2.5%</span></div>
+<div class="kj-cmp__row"><span class="kj-cmp__name">残り20本</span><span class="kj-cmp__bar kj-cmp__bar--hi" style="width:50%" role="img" aria-label="残り20本なら5%"></span><span class="kj-cmp__val">5%</span></div>
+<div class="kj-cmp__row"><span class="kj-cmp__name">残り10本</span><span class="kj-cmp__bar kj-cmp__bar--hi" style="width:100%" role="img" aria-label="残り10本なら10%"></span><span class="kj-cmp__val">10%</span></div>
+<div class="kj-cmp__row"><span class="kj-cmp__name">ガチャ</span><span class="kj-cmp__bar" style="width:12.5%" role="img" aria-label="ガチャは何回引いても1.25%のまま"></span><span class="kj-cmp__val">1.25%</span></div>
+<figcaption>全部で80本・A賞1本と仮定。<br>A賞がまだ残っているときの確率です。<br>ガチャは、何回引いても同じ確率の例。</figcaption>
+</figure>
 
-| 項目 | 内容 |
-|---|---|
-| 運営 | バンダイスピリッツ |
-| 1回の値段 | 750〜900円が中心（ちょこっとシリーズは550円） |
-| ハズレ | なし（必ず景品がもらえる） |
-| 販売場所 | コンビニ・ホビーショップ・書店・一番くじ公式ショップ・一番くじONLINE など（商品ごとに異なる） |
-| 発売ペース | くじのねに登録されている商品では、2026年3〜10月に毎月16〜23商品 |
+だから、出るまでの費用も前もって計算できる。
 
-## 通常のくじ・ガチャとの違い
-
-スマホゲームのガチャと違うのは、引いたくじが箱に戻らないところです。
-
-全部で80本、A賞が1本だとすると、最初の1回でA賞が出る確率は1/80（1.25%）です。誰も当てないまま残り10本になれば、次の1回は1/10（10%）。目当ての賞が残っているかぎり、引かれるほど当たりやすくなります。確率の出し方は「[一番くじの確率の計算方法](/blog/ichiban-kuji-probability)」に書きました。
-
-この仕組みのおかげで、目当ての賞が出るまでに平均で何回、いくらかかるかを、引く前に計算できます。
+<p class="kj-aside">確率の出し方は、「<a href="/blog/ichiban-kuji-probability">一番くじの確率の計算方法</a>」へ。</p>
 
 ## ハズレはある？何賞まである？
 
-ハズレはありません。どの1回でも、どれかの賞の景品がもらえます。
+ハズレは、ありません。
+何賞まであるかは、くじによって違います。
 
-何賞まであるかは、商品によって違います。くじのねに登録されている商品のうち、2026年3月5日〜10月31日に発売され、賞品のデータがある151本で数えました（2026年11月1日時点）。
+<figure class="kj-fig kj-cmp--wide">
+<div class="kj-fig__title">何賞まであるか<span class="kj-fig__sub">151本</span></div>
+<div class="kj-cmp__row" style="margin-top:8px"><span class="kj-cmp__name">F賞まで</span><span class="kj-cmp__bar" style="width:35%" role="img" aria-label="F賞までは14本"></span><span class="kj-cmp__val">14本</span></div>
+<div class="kj-cmp__row"><span class="kj-cmp__name">G賞まで</span><span class="kj-cmp__bar" style="width:75%" role="img" aria-label="G賞までは30本"></span><span class="kj-cmp__val">30本</span></div>
+<div class="kj-cmp__row"><span class="kj-cmp__name">H賞まで</span><span class="kj-cmp__bar kj-cmp__bar--hi" style="width:100%" role="img" aria-label="H賞までは40本でいちばん多い"></span><span class="kj-cmp__val">40本</span></div>
+<div class="kj-cmp__row"><span class="kj-cmp__name">I賞まで</span><span class="kj-cmp__bar" style="width:75%" role="img" aria-label="I賞までは30本"></span><span class="kj-cmp__val">30本</span></div>
+<div class="kj-cmp__row"><span class="kj-cmp__name">J賞から下</span><span class="kj-cmp__bar" style="width:85%" role="img" aria-label="J賞から下まであるのは34本"></span><span class="kj-cmp__val">34本</span></div>
+<figcaption>2026年3〜10月発売の151本（賞品のデータがあるもの）。<br>F賞までには、それより少ないくじも含みます。<br>アルファベットの賞がない3本は除いています。<br>151本すべてに、ラストワン賞がありました。</figcaption>
+</figure>
 
-| 何賞まであるか | 商品数 |
-|---|---|
-| F賞まで（またはそれより少ない） | 14商品 |
-| G賞まで | 30商品 |
-| H賞まで | 40商品 |
-| I賞まで | 30商品 |
-| J賞まで | 18商品 |
-| K賞以降まで | 16商品 |
-| アルファベットの賞がない（キャラクター名の賞など） | 3商品 |
+A賞が上で、下の賞ほど小さなグッズになる。
 
-いちばん多いのはH賞までで、G賞〜J賞までの商品が約8割（118本）でした。「一番くじちょこっと」（11本）はD賞〜F賞までと少なめです。151本すべてに、最後の1本を引いた人がもらえる「ラストワン賞」が付いていました。
+<figure class="kj-fig">
+<div class="kj-fig__title">賞の種類</div>
+<div class="kj-ways__row"><span class="kj-ways__name">A〜C賞</span><span class="kj-ways__what"><b>大きなフィギュアなど</b>景品はほぼ1種類</span></div>
+<div class="kj-ways__row"><span class="kj-ways__name">D賞から下</span><span class="kj-ways__what"><b>アクスタやタオルなど</b>下の賞ほど種類が多い</span></div>
+<div class="kj-ways__row"><span class="kj-ways__name">ラストワン賞</span><span class="kj-ways__what"><b>最後の1本でもらえる</b>確率では考えない賞</span></div>
+</figure>
 
-## 賞の種類と構成
+各賞が何本入っているかは、公表されていません。
 
-A賞がいちばん上で、アルファベットが進むほど小さなグッズになるのが普通です。1つの賞が何本入っているかは公表されていません。ただ、1つの賞に何種類の景品があるかは、商品の情報からわかります。
-
-### A賞〜C賞
-
-大きなフィギュアなど、そのくじの目玉です。くじのねで数えると、1つの賞の景品は平均1〜2種類で、ほとんどが1種類でした。フリマアプリなどでの値段も高くなりやすい賞です。
-
-### D賞以降
-
-アクリルスタンド、ラバーチャーム、タオル、缶バッジなどのグッズが中心です。アルファベットが進むほど種類が増え、F賞から下は1つの賞に平均6〜8種類あります。賞ごとの種類の数は「[一番くじでダブり景品が出たらどうする？](/blog/ichiban-kuji-duplicate)」に表でまとめました。
-
-### ラストワン賞
-
-その箱（ロット）の最後の1本を引いた人だけがもらえる賞です。抽選で当たる賞ではないので、確率では考えません。確実に取るための費用や狙い方は「[一番くじラストワン賞の狙い方とは？残り本数と費用の目安](/blog/ichiban-kuji-last-one)」にあります。
+<p class="kj-aside">賞ごとの種類の数は、「<a href="/blog/ichiban-kuji-duplicate">一番くじでダブり景品が出たらどうする？</a>」にまとめました。<br>ラストワン賞の取り方なら、「<a href="/blog/ichiban-kuji-last-one">一番くじラストワン賞の狙い方とは？</a>」がくわしいです。</p>
 
 ## 1回いくら？
 
-くじによって違いますが、1回750〜900円が中心です。くじのねに登録されている2026年8〜12月発売の98本では、約8割（76本）がこの範囲でした。中央値は790円、いちばん多い値段は850円です。
+多くは、1回750〜900円です。
 
-- 550〜700円：「一番くじちょこっと」など、小さめのグッズが中心のくじ
-- 750〜880円：いまいちばん多い値段
-- 900円以上：フィギュアが中心の、値段の高いくじなど
+<figure class="kj-fig">
+<div class="kj-fig__title">1回の値段<span class="kj-fig__sub">98本</span></div>
+<div class="kj-stat"><b>78%</b><span>が750〜900円</span></div>
+<div class="kj-meter" role="img" aria-label="98本のうち76本が750〜900円"><span style="width:77.6%"></span></div>
+<div class="kj-fig__sec">値段の目安</div>
+<div class="kj-ways__row"><span class="kj-ways__name">550〜700円</span><span class="kj-ways__what"><b>小さめのグッズのくじ</b>ちょこっとシリーズなど</span></div>
+<div class="kj-ways__row"><span class="kj-ways__name">750〜880円</span><span class="kj-ways__what"><b>いちばん多い値段</b>真ん中は790円</span></div>
+<div class="kj-ways__row"><span class="kj-ways__name">900円以上</span><span class="kj-ways__what"><b>フィギュアが中心のくじ</b>値段の高いくじなど</span></div>
+<figcaption>2026年8〜12月発売の98本。<br>いちばん多い値段は850円でした。</figcaption>
+</figure>
 
-値段ごとの本数の内訳や、全部引いたときの総額は「[一番くじは1回いくら？総額・A賞の平均費用まで解説](/blog/ichiban-kuji-sougaku)」にまとめました。直近30日に発売されたくじの値段の分布は、この記事のいちばん下に載せています（毎日更新）。
+でも、A賞を狙うとなると話は別。
 
-## 目当ての賞が当たるまでいくらかかる？
+<figure class="kj-fig">
+<div class="kj-fig__title">A賞を狙うと、いくらかかる？</div>
+<div class="kj-stat"><b>約3.4万円</b><span>出るまでの平均</span></div>
+<div class="kj-fig__sec">20回（17,000円）引いたとき</div>
+<div class="kj-stat"><b>25%</b><span>A賞が出ている確率</span></div>
+<div class="kj-meter" role="img" aria-label="20回引いてA賞が出ている確率は25%"><span style="width:25%"></span></div>
+<figcaption>全部で80本・A賞1本・1回850円と仮定。<br>平均は40.5回です。</figcaption>
+</figure>
 
-1回の値段は安くても、特定の賞を狙うと費用はふくらみます。全部で80本、A賞1本、1回850円だとすると、A賞が出るまでの平均は40.5回、約34,400円です。20回（17,000円）引いた時点でA賞が出ている確率は、25%しかありません。
+1回は安くても、狙う賞しだいで数万円になる。
 
-- 平均何回で当たるか：「[一番くじは何回引けば当たる？](/blog/ichiban-kuji-how-many)」
-- n回引いて当たる確率：「[一番くじの確率の計算方法](/blog/ichiban-kuji-probability)」
-- 費用を相場とくらべるとき：「[一番くじの期待値とは？](/blog/kitaichi-toha)」
+<p class="kj-aside">平均の回数は、「<a href="/blog/ichiban-kuji-how-many">一番くじは何回引けば当たる？</a>」へ。<br>値段ごとの総額は、「<a href="/blog/ichiban-kuji-sougaku">一番くじは1回いくら？総額・A賞の平均費用まで解説</a>」で出しています。<br>直近30日の値段は、このページのいちばん下に。</p>
 
-自分の狙うくじの平均の費用は、[期待値計算ツール](/calc)で出せます。
+<div class="kj-cta"><p>狙う賞を選ぶと、平均の費用がすぐに出ます。</p><a href="/calc">期待値を計算する</a></div>
 
 ## どこで買える？
 
-扱う店は商品ごとに決まっていて、「コンビニならどこでも買える」わけではありません。くじのねに登録されている2026年5月〜2027年1月発売（予定を含む）のうち、取扱店の情報がある159本で数えました（2026年11月1日時点）。
+扱う店は、くじごとに決まっています。
+コンビニならどこでも、とはいきません。
 
-| 取扱店 | 取り扱いのある商品 |
-|---|---|
-| 一番くじ公式ショップ | 117商品（74%） |
-| 一番くじONLINE | 113商品（71%） |
-| ホビーショップ | 74商品（47%） |
-| 書店 | 72商品（45%） |
-| ローソン | 50商品（31%） |
-| ミニストップ | 33商品（21%） |
-| ファミリーマート | 26商品（16%） |
-| デイリーヤマザキ | 24商品（15%） |
-| セブン‐イレブン | 23商品（14%） |
+<figure class="kj-fig kj-cmp--wide">
+<div class="kj-fig__title">扱っているくじの割合<span class="kj-fig__sub">159本</span></div>
+<div class="kj-cmp__row" style="margin-top:8px"><span class="kj-cmp__name">公式ショップ</span><span class="kj-cmp__bar" style="width:74%" role="img" aria-label="一番くじ公式ショップは74%"></span><span class="kj-cmp__val">74%</span></div>
+<div class="kj-cmp__row"><span class="kj-cmp__name">ONLINE</span><span class="kj-cmp__bar" style="width:71%" role="img" aria-label="一番くじONLINEは71%"></span><span class="kj-cmp__val">71%</span></div>
+<div class="kj-cmp__row"><span class="kj-cmp__name">コンビニ</span><span class="kj-cmp__bar kj-cmp__bar--hi" style="width:70%" role="img" aria-label="どこかのコンビニで扱うのは70%"></span><span class="kj-cmp__val">70%</span></div>
+<div class="kj-cmp__row"><span class="kj-cmp__name">ホビー店</span><span class="kj-cmp__bar" style="width:47%" role="img" aria-label="ホビーショップは47%"></span><span class="kj-cmp__val">47%</span></div>
+<div class="kj-cmp__row"><span class="kj-cmp__name">書店</span><span class="kj-cmp__bar" style="width:45%" role="img" aria-label="書店は45%"></span><span class="kj-cmp__val">45%</span></div>
+<div class="kj-fig__sec">コンビニの内訳</div>
+<div class="kj-stack" role="img" aria-label="1チェーンだけで扱うのが79本、2チェーン以上が33本、コンビニでは扱わないのが47本"><span style="width:49.7%;background:#D4412C">79本</span><span style="width:20.8%;background:#FBE5E0;color:#B8331F">33本</span><span style="width:29.6%;background:#D6D0CA;color:#44403C">47本</span></div>
+<div class="kj-fig__legend"><span><span class="kj-sw kj-sw--me"></span>1チェーンだけ</span><span><span class="kj-sw" style="background:#FBE5E0;border:1.5px solid #D4412C"></span>2チェーン以上</span><span><span class="kj-sw" style="background:#D6D0CA"></span>扱わない</span></div>
+<figcaption>2026年5月〜2027年1月発売の159本（予定を含む）。<br>コンビニは、くじのねで見ている5チェーン。<br>2026年11月1日時点、くじのね調べ。</figcaption>
+</figure>
 
-どこかのコンビニで扱っていたのは112本（70%）でした。ただ、その多くは1つのチェーンだけです。上のコンビニ5チェーンのうち1チェーンだけで扱う商品が79本、どのコンビニでも扱わない商品が47本ありました。
+行く前に、[取扱店から探す](/store)で確かめてください。
 
-出かける前に、[取扱店から探す](/store)か、各くじのページの「買える店」で確かめておくと、むだ足になりません。
+一番くじONLINEなら、スマホから引けます。
+箱ごとの残りを見てから引けて、景品は家に届く。
+送料は、一番くじで660円です。
 
-一番くじONLINEは、バンダイスピリッツ公式のオンラインくじです。会員登録をすれば、スマホやパソコンから引けます。くじ箱ごとに残っている賞を見てから引けて、景品は送られてきます（送料は一番くじで660円）。くわしくは「[一番くじオンラインのラストワン賞の狙い方と売り切れ対策](/blog/ichiban-kuji-online)」にあります。
+<p class="kj-aside">ONLINEのくわしい手順は、「<a href="/blog/ichiban-kuji-online">一番くじオンラインのラストワン賞の狙い方と売り切れ対策</a>」へ。</p>
 
 ## 店頭での買い方（初めての人向け）
 
-店頭での流れは、次の4つです。
+流れは、4つだけ。
 
-1. 景品を見る。店頭の景品見本やポスターで、A賞からラストワン賞までを確かめる。公式サイトやSNSで前もって見ておくと迷わない
-2. 残っている賞を見る。多くの店では、なくなった賞がわかるように貼り出してある
-3. 回数を伝えて払う。レジで「一番くじを○回お願いします」と言って払う。くじ券を店の人が渡してくれる店と、自分で箱から引く店がある
-4. 景品を受け取る。くじ券をめくって、当たった賞を伝えると、その景品がもらえる
+<figure class="kj-fig">
+<div class="kj-fig__title">店頭で引く流れ</div>
+<div class="kj-vtl">
+<div class="kj-vtl__stage"><span class="kj-vtl__when">見る</span><span class="kj-vtl__items"><span>景品の見本やポスターで</span><span>A賞からラストワン賞まで</span></span></div>
+<div class="kj-vtl__stage"><span class="kj-vtl__when">確かめる</span><span class="kj-vtl__items"><span>残りの賞の貼り出しを見る</span></span></div>
+<div class="kj-vtl__stage"><span class="kj-vtl__when">払う</span><span class="kj-vtl__items"><span>レジで「一番くじを○回」</span><span>くじ券は店の人か、自分で</span></span></div>
+<div class="kj-vtl__stage kj-vtl__stage--goal"><span class="kj-vtl__when">受け取る</span><span class="kj-vtl__items"><span>券をめくって、賞を伝える</span></span></div>
+</div>
+</figure>
 
-## 引く前に確かめておきたいこと
+引く前に、3つだけ見てください。
 
-1. 目当ての賞が出るまでの平均の費用。上の例のように、上の賞を狙うと数万円になることもある。出し方は「[一番くじの期待値とは？](/blog/kitaichi-toha)」に
-2. 目当ての賞がまだ残っているか。残りが少なくても、目当ての賞がもう出ていれば当たらない。確かめ方は「[一番くじはどのくらいで売り切れる？確認方法と再入荷](/blog/ichiban-kuji-sell-out)」に
-3. フリマアプリの相場。くじで狙うときの平均の費用より、相場のほうがずっと低いこともよくある。くらべ方は「[一番くじはメルカリで買った方が安い？](/blog/kuji-vs-mercari)」に
+<figure class="kj-fig">
+<div class="kj-fig__title">引く前に確かめる3つ</div>
+<div class="kj-ways__row"><span class="kj-ways__name">平均の費用</span><span class="kj-ways__what"><b>上の賞は数万円にも</b>計算ページで出せる</span></div>
+<div class="kj-ways__row"><span class="kj-ways__name">目当ての残り</span><span class="kj-ways__what"><b>出ていれば当たらない</b>店頭の掲示で見る</span></div>
+<div class="kj-ways__row"><span class="kj-ways__name">フリマの相場</span><span class="kj-ways__what"><b>くじの平均より低いことも</b>売り切れの取引で見る</span></div>
+</figure>
+
+<p class="kj-aside">費用の出し方は、「<a href="/blog/kitaichi-toha">一番くじの期待値とは？</a>」へ。<br>残りの確かめ方は、「<a href="/blog/ichiban-kuji-sell-out">一番くじはどのくらいで売り切れる？</a>」にまとめています。<br>相場とのくらべ方は、「<a href="/blog/kuji-vs-mercari">一番くじはメルカリで買った方が安い？</a>」に書きました。</p>
 
 ## よくある疑問
 
 ### Q. 一番くじは一回何円ですか？
-A. 多くは1回750〜900円です（2026年8〜12月発売の98本で中央値790円、いちばん多いのは850円）。「一番くじちょこっと」などは550円、値段の高いくじでは900円を超えることもあります。
+多くは、1回750〜900円です。
+中央値は790円、いちばん多いのは850円。
+ちょこっとシリーズは550円です。
 
 ### Q. 一番くじでA賞が当たる確率は？
-A. 1回の確率は「A賞の残りの本数÷残りの総本数」です。全部で80本、A賞1本なら最初の1回は1.25%で、A賞が残ったまま本数が減ると上がっていきます。何回か引いたときに当たる確率は「[一番くじの確率の計算方法](/blog/ichiban-kuji-probability)」に表があります。
+1回の確率は、A賞の残り÷残りの総本数。
+全80本・A賞1本なら、最初は1.25%です。
+A賞が残ったまま減れば、上がっていきます。
 
 ### Q. 一番くじはガチャと何が違うの？
-A. ガチャは何回引いても確率が変わりません。一番くじは引いたくじが戻らないので、目当ての賞が残っていれば、引くたびに出やすくなります。ハズレがなく、必ず景品がもらえるのも違うところです。
+ガチャは、何回引いても確率が同じ。
+一番くじは、くじが戻らないので出やすくなる。
+ハズレがないのも、違うところです。
 
 ### Q. 1人で全部引き切っても大丈夫？
-A. ルールの上では問題ありません。ただ、店によっては1人が引ける回数を決めていることがあります。買うときに、レジで引きたい回数を伝えてみてください。費用や注意することは「[一番くじを全部買い（コンプ）するのはお得？](/blog/ichiban-kuji-all-buy)」にまとめました。
+ルールの上では、問題ありません。
+ただ、1人の回数を決めている店もある。
+レジで、引きたい回数を伝えてみてください。
 
 ### Q. 引いたくじを別のくじと交換できる？
-A. できません。一度引いたくじ券は、そのまま確定です。
+できません。
+一度引いたくじ券は、そのまま確定です。
 
 ### Q. 受け取った景品が破損していたら？
-A. その場で、受け取ったお店に伝えてください。状況によっては対応してもらえます。
+その場で、受け取ったお店に伝えてください。
+状況によっては、対応してもらえます。
 
 ### Q. 発売日はどこで確認できる？
-A. くじのねの[発売スケジュール](/schedule)で、近いうちの発売を一覧で見られます。バンダイスピリッツの公式サイトでも告知されます。
+くじのねの[発売スケジュール](/schedule)で見られます。
+公式サイトでも、前もって告知がある。
 
 ### Q. 引いた後に不要な景品はどうすれば？
-A. 駿河屋などの買取や、メルカリ・ヤフオクで売るのがよくある方法です。売り先の選び方は「[一番くじの賞品を売るには？](/blog/ichiban-kuji-sell-where)」でくらべています。
+買取か、メルカリ・ヤフオクで売るのがふつう。
+選び方は「[一番くじの賞品を売るには？](/blog/ichiban-kuji-sell-where)」へ。
 
 ### Q. 一番くじONLINEと店頭くじの違いは？
-A. 一番くじONLINEは、スマホやパソコンから引ける公式のオンラインくじです。くじ箱ごとに残っている賞を見てから引けて、景品は後日送られてきます（送料あり）。店頭のくじは、その場で景品を受け取れます。
+ONLINEは、スマホから引ける公式のくじです。
+箱ごとの残りを見てから引けて、景品は後日届く。
+店頭なら、その場で受け取れます。

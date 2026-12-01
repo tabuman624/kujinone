@@ -403,7 +403,7 @@ body {
 .kj-fig__sec { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--color-rule); font-size: 12px; font-weight: 700; color: var(--color-ink-2); }
 
 /* 2本の棒でくらべる（kj-cmp） */
-.kj-cmp__row { display: grid; grid-template-columns: 4.5em minmax(0, 1fr) 3.6em; column-gap: 10px; align-items: center; min-height: 34px; }
+.kj-cmp__row { display: grid; grid-template-columns: 4.5em minmax(0, 1fr) 4.2em; column-gap: 10px; align-items: center; min-height: 34px; }
 .kj-cmp__name { font-size: 12.5px; font-weight: 700; }
 .kj-cmp__bar { height: 14px; border-radius: 0 4px 4px 0; background: #B5ACA4; }
 .kj-cmp__bar--hi { background: var(--color-shu-fill); }
@@ -452,3 +452,19 @@ input[type="number"] { -moz-appearance: textfield; }
 /* 作り直したページの日本語の文：文節の切れ目で改行し、行の終わりに1文字だけ残るのを避ける（対応するブラウザだけ。
    iPhone の Safari など未対応のブラウザのために、説明の文は1行に収まる長さで書く）。2026-12 */
 .kj-text { word-break: auto-phrase; text-wrap: pretty; }
+
+/* 式（kj-formula）：計算の式を1つだけ大きく見せる */
+.kj-formula { margin-top: 12px; padding: 12px 10px; border: 1.5px dashed #D9B7AE; border-radius: 8px; text-align: center; line-height: 1.5; }
+.kj-formula b { display: block; font-family: var(--font-maru); font-weight: 900; font-size: 17px; color: var(--color-shu-ink); }
+.kj-formula small { display: block; margin-top: 2px; font-size: 12px; font-weight: 700; color: var(--color-ink-3); }
+.kj-formula__ex { margin-top: 10px; font-size: 12.5px; line-height: 1.7; color: var(--color-ink-3); text-align: center; }
+.kj-formula__ex b { font-family: var(--font-maru); font-weight: 900; font-size: 14px; color: var(--color-sumi); }
+
+/* 積み上げの帯（kj-stack）：全体を100%にして、内訳を色で分ける。色は相場の上げ下げと同じ（下がった＝青、上がった＝朱） */
+.kj-stack { display: flex; gap: 2px; height: 28px; margin-top: 12px; border-radius: 6px; overflow: hidden; }
+.kj-stack > span { display: flex; align-items: center; justify-content: center; overflow: hidden; white-space: nowrap; font-size: 11.5px; font-weight: 700; color: #fff; }
+.kj-stack__down { background: var(--color-down); }
+.kj-stack__down2 { background: #A9BFD6; color: var(--color-sumi) !important; }
+.kj-stack__flat { background: #D6D0CA; color: var(--color-ink-3) !important; }
+.kj-stack__up { background: var(--color-shu-fill); }
+.kj-cmp--wide .kj-cmp__row { grid-template-columns: 6.5em minmax(0, 1fr) 4.2em; }

@@ -24,30 +24,33 @@ export default async function PriceDistribution() {
   }
   const sorted = Array.from(buckets.entries()).sort((a, b) => a[0] - b[0])
   const maxCount = Math.max(...sorted.map(([, c]) => c))
-  const topBucket = sorted.reduce((best, cur) => (cur[1] > best[1] ? cur : best))
+  // いちばん多い値段の帯（同じ数なら全部）
+  const topBuckets = sorted.filter(([, c]) => c === maxCount).map(([b]) => b)
 
+  // 2026-12-01：コラムの「話しかける書き方」に合わせて見た目と文を作り直した（白い紙に棒を並べる）
   return (
-    <div className="px-5 pb-6">
-      <h2 className="text-base font-black text-stone-800 mb-3">1回いくら？（直近{WINDOW_DAYS}日・{kujiList.length}商品の実測）</h2>
-      <p className="text-sm text-stone-600 mb-3 leading-relaxed">
-        直近{WINDOW_DAYS}日間に発売された一番くじ{kujiList.length}商品の価格を集計すると、最も多い価格帯は<strong className="text-shu">¥{topBucket[0].toLocaleString()}〜¥{(topBucket[0] + BUCKET_SIZE - 1).toLocaleString()}</strong>でした。
+    <section aria-labelledby="price-dist-h" className="px-5 pt-8">
+      <h2 id="price-dist-h" className="font-maru font-black text-[19px] leading-snug">直近{WINDOW_DAYS}日に出たくじの値段</h2>
+      <p className="mt-2 text-[13.5px] leading-[1.85] text-ink-3">
+        直近{WINDOW_DAYS}日に発売された{kujiList.length}本です。
+        <br />
+        いちばん多いのは、{topBuckets.map(b => `${b.toLocaleString()}円台`).join('と')}。
       </p>
-      <div className="space-y-1.5">
+      <div className="mt-3 bg-white border-[1.5px] border-line rounded-lg px-3 py-2.5">
         {sorted.map(([bucket, count]) => (
-          <div key={bucket} className="flex items-center gap-2">
-            <span className="text-xs text-stone-500 w-24 flex-shrink-0" style={{ fontVariantNumeric: 'tabular-nums' }}>
-              ¥{bucket.toLocaleString()}〜
+          <div key={bucket} className="grid grid-cols-[5em_minmax(0,1fr)_2.6em] items-center gap-2.5 min-h-[30px]">
+            <span className="text-[12.5px] font-bold" style={{ fontVariantNumeric: 'tabular-nums' }}>
+              {bucket.toLocaleString()}円台
             </span>
-            <div className="flex-1 h-4 bg-stone-100 rounded-full overflow-hidden">
-              <div
-                className="h-full bg-shu rounded-full"
-                style={{ width: `${(count / maxCount) * 100}%` }}
-              />
-            </div>
-            <span className="text-xs text-stone-400 w-10 text-right flex-shrink-0">{count}件</span>
+            <span
+              className={`block h-3 rounded-r ${topBuckets.includes(bucket) ? 'bg-shu-fill' : 'bg-[#B5ACA4]'}`}
+              style={{ width: `${(count / maxCount) * 100}%` }}
+            />
+            <span className="text-right font-maru font-black text-[13px]" style={{ fontVariantNumeric: 'tabular-nums' }}>{count}本</span>
           </div>
         ))}
       </div>
-    </div>
+      <p className="mt-2 text-[11px] leading-relaxed text-ink-2">毎日更新しています。</p>
+    </section>
   )
 }
