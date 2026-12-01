@@ -1,121 +1,119 @@
 ---
 title: 一番くじ景品の相場はいつ下がる？値下がりのタイミングと賢い活用術
 date: 2026-10-11
-updated: 2026-12-01
+updated: 2026-12-02
 category: 相場
 summary: 一番くじの景品は発売後いつ値下がりするのか。くじのねが毎日記録しているヤフオク落札相場103件を集計すると、発売1週間後の価格は中央値で発売日の89%。値下がりする景品・しない景品の割合と、買う・売るタイミングの考え方を解説します。
+style: talk
+author: くじのね運営
 ---
 
-一番くじの景品は、発売直後と数週間後で、フリマやオークションでの値段が変わります。くじを引かずに買いたいときも、手元の景品を売りたいときも、相場の動き方を知っておくと決めやすくなります。
+<p class="kj-lead">くじは引かずに、A賞だけ買いたい。<br>でも、今が高いのか、安いのか。<br>待てば、下がるのでしょうか？</p>
 
-## データで見る：発売から1週間で相場はどう動くか
+**僕は、相場は1週間見てから決めると考えます。**
+半分の景品は、1週間で1割以上下がる。
+ただ、上がる景品もあります。
+くじのねが毎日つけている、相場の記録から。
 
-くじのねでは、各景品のヤフオクの落札価格（直近の落札価格の中央値）を毎日記録しています。そのうち、発売日から7日後まで毎日の記録がそろった103件（2026年9月19日〜10月24日に発売された16本のくじの景品）で、発売日の値段を100%として並べました（2026年11月1日時点）。
+## 1週間で、相場はどう動く？
 
-<svg viewBox="0 0 600 290" style="width:100%;height:auto" role="img" aria-label="一番くじ景品のヤフオク落札相場の推移（発売日を100%とした中央値と、中央の50%の範囲。103件の景品データより算出）">
-<line x1="56" y1="252.0" x2="580" y2="252.0" stroke="#e7e5e4" stroke-width="1"/>
-<text x="48" y="256.0" text-anchor="end" font-size="11" fill="#78716c">0%</text>
-<line x1="56" y1="202.7" x2="580" y2="202.7" stroke="#e7e5e4" stroke-width="1"/>
-<text x="48" y="206.7" text-anchor="end" font-size="11" fill="#78716c">25%</text>
-<line x1="56" y1="153.3" x2="580" y2="153.3" stroke="#e7e5e4" stroke-width="1"/>
-<text x="48" y="157.3" text-anchor="end" font-size="11" fill="#78716c">50%</text>
-<line x1="56" y1="104.0" x2="580" y2="104.0" stroke="#e7e5e4" stroke-width="1"/>
-<text x="48" y="108.0" text-anchor="end" font-size="11" fill="#78716c">75%</text>
-<line x1="56" y1="54.6" x2="580" y2="54.6" stroke="#e7e5e4" stroke-width="1"/>
-<text x="48" y="58.6" text-anchor="end" font-size="11" fill="#78716c">100%</text>
-<text x="56.0" y="270" text-anchor="middle" font-size="11" fill="#78716c">0</text>
-<text x="130.9" y="270" text-anchor="middle" font-size="11" fill="#78716c">1</text>
-<text x="205.7" y="270" text-anchor="middle" font-size="11" fill="#78716c">2</text>
-<text x="280.6" y="270" text-anchor="middle" font-size="11" fill="#78716c">3</text>
-<text x="355.4" y="270" text-anchor="middle" font-size="11" fill="#78716c">4</text>
-<text x="430.3" y="270" text-anchor="middle" font-size="11" fill="#78716c">5</text>
-<text x="505.1" y="270" text-anchor="middle" font-size="11" fill="#78716c">6</text>
-<text x="580.0" y="270" text-anchor="middle" font-size="11" fill="#78716c">7</text>
-<text x="318.0" y="288" text-anchor="middle" font-size="12" fill="#292524">発売からの経過日数</text>
-<path d="M56.0,54.6 L130.9,54.6 L205.7,54.6 L280.6,53.1 L355.4,54.6 L430.3,54.6 L505.1,53.8 L580.0,54.6 L580.0,109.6 L505.1,107.7 L430.3,107.5 L355.4,99.2 L280.6,95.1 L205.7,87.5 L130.9,79.0 L56.0,54.6 Z" fill="#E14B36" opacity="0.12"/>
-<path d="M56.0,54.6 L130.9,61.2 L205.7,62.4 L280.6,66.2 L355.4,69.5 L430.3,69.1 L505.1,74.9 L580.0,77.2" fill="none" stroke="#E14B36" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-<circle cx="56.0" cy="54.6" r="5" fill="#E14B36" stroke="#fff" stroke-width="2"><title>発売日: 中央値100%（中央の50%は100〜100%）</title></circle>
-<circle cx="130.9" cy="61.2" r="5" fill="#E14B36" stroke="#fff" stroke-width="2"><title>発売1日後: 中央値97%（中央の50%は88〜100%）</title></circle>
-<circle cx="205.7" cy="62.4" r="5" fill="#E14B36" stroke="#fff" stroke-width="2"><title>発売2日後: 中央値96%（中央の50%は83〜100%）</title></circle>
-<circle cx="280.6" cy="66.2" r="5" fill="#E14B36" stroke="#fff" stroke-width="2"><title>発売3日後: 中央値94%（中央の50%は79〜101%）</title></circle>
-<circle cx="355.4" cy="69.5" r="5" fill="#E14B36" stroke="#fff" stroke-width="2"><title>発売4日後: 中央値92%（中央の50%は77〜100%）</title></circle>
-<circle cx="430.3" cy="69.1" r="5" fill="#E14B36" stroke="#fff" stroke-width="2"><title>発売5日後: 中央値93%（中央の50%は73〜100%）</title></circle>
-<circle cx="505.1" cy="74.9" r="5" fill="#E14B36" stroke="#fff" stroke-width="2"><title>発売6日後: 中央値90%（中央の50%は73〜100%）</title></circle>
-<circle cx="580.0" cy="77.2" r="5" fill="#E14B36" stroke="#fff" stroke-width="2"><title>発売7日後: 中央値89%（中央の50%は72〜100%）</title></circle>
-<text x="56.0" y="42.6" text-anchor="start" font-size="13" font-weight="700" fill="#292524">100%</text>
-<text x="580.0" y="65.2" text-anchor="end" font-size="13" font-weight="700" fill="#292524">89%</text>
-<text x="576.0" y="125.6" text-anchor="end" font-size="11" fill="#78716c">薄い帯：中央の50%の景品</text>
+<figure class="kj-fig">
+<div class="kj-fig__title">発売日を100%とした落札相場<span class="kj-fig__sub">103件</span></div>
+<svg class="kj-line" viewBox="0 0 300 170" role="img" aria-label="発売日を100%とすると、真ん中の値は1日後97%、3日後94%、5日後93%、7日後89%。真ん中の半分の景品は、7日後に72〜100%に広がった">
+<g stroke="#EEEAE5" stroke-width="1"><line x1="34" y1="28.7" x2="250" y2="28.7"/><line x1="34" y1="87.3" x2="250" y2="87.3"/></g>
+<line x1="34" y1="146" x2="250" y2="146" stroke="#B5ACA4" stroke-width="1.5"/>
+<text x="28" y="32" text-anchor="end">100%</text><text x="28" y="91" text-anchor="end">80%</text><text x="28" y="149" text-anchor="end">60%</text>
+<text x="34" y="162" text-anchor="start">発売日</text><text x="126.6" y="162" text-anchor="middle">3日後</text><text x="250" y="162" text-anchor="end">7日後</text>
+<polygon points="34,28.7 64.9,28.7 95.7,28.7 126.6,25.7 157.4,28.7 188.3,28.7 219.1,28.7 250,28.7 250,110.8 219.1,107.9 188.3,107.9 157.4,96.1 126.6,90.3 95.7,78.5 64.9,63.9 34,28.7" fill="#D4412C" fill-opacity="0.13"/>
+<polyline points="34,28.7 64.9,37.5 95.7,40.4 126.6,46.3 157.4,52.1 188.3,49.2 219.1,58 250,60.9" fill="none" stroke="#D4412C" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="250" cy="60.9" r="3.5" fill="#D4412C"/>
+<text x="257" y="65" class="kj-line__lab" style="fill:#B8331F">89%</text>
 </svg>
-| 発売からの日数 | 中央値 | 中央の50%の景品 |
-|---|---|---|
-| 0日（発売日） | 100% | 100% |
-| 1日後 | 97% | 88〜100% |
-| 2日後 | 96% | 83〜100% |
-| 3日後 | 94% | 79〜101% |
-| 4日後 | 92% | 77〜100% |
-| 5日後 | 93% | 73〜100% |
-| 6日後 | 90% | 73〜100% |
-| 7日後 | 89% | 72〜100% |
+<div class="kj-fig__legend"><span><span class="kj-sw kj-sw--me" style="height:3px"></span>真ん中の値</span><span><span class="kj-sw" style="background:rgba(212,65,44,.15)"></span>真ん中の半分の景品</span></div>
+<figcaption>2026年9月19日〜10月24日に発売された16本の景品のうち、7日後まで毎日の記録がそろった103件。<br>ヤフオクの落札相場の真ん中の値。2026年11月1日時点、くじのね調べ。<br>以前は19件から「約3割下がる」と書いていましたが、103件に合わせて直しました。</figcaption>
+</figure>
 
-発売1週間後の値段は、中央値で発売日の約9割でした。ただ、景品による差は大きく、7日後にはこう分かれました。
+1週間後の値段は、真ん中で発売日の約9割。
+ただ、景品による差がとても大きい。
+薄い帯は、日がたつほど下に広がっています。
 
-| 発売7日後の価格（発売日比） | 景品数 |
-|---|---|
-| 3割以上下がった | 23件（22%） |
-| 1割以上下がった（3割以上を含む） | 54件（52%） |
-| ほぼ横ばい（±5%以内） | 17件（17%） |
-| 5%を超えて上がった | 22件（21%） |
+<p class="kj-aside">落札相場は、ヤフオクの落札を自動で集めた値です。<br>別の品も混ざるので、真ん中の値で見ています。</p>
 
-半分の景品は1週間で1割以上下がり、2割強は3割以上下がりました。一方で、2割の景品は発売日より値上がりしています。上の賞（A〜C賞・ラストワン賞、42件）と下の賞（61件）で7日後の中央値をくらべると、87%と90%で、大きな差はありませんでした。
+## 下がる景品、上がる景品
 
-「1週間待てば必ず安くなる」とは言えません。それでも、待つと下がる景品のほうが多いのはたしかです。急がないなら、発売から1週間ほど相場の動きを見てから、買うかどうかを決めても遅くありません。
+7日後には、こう分かれました。
 
-※ 落札相場は、ヤフオクで落札された出品を検索して自動で集計した値です。別の品物が混ざることがあるので、1件ずつの値ではなく、中央値で傾向を見ています。発売から2週間より先は、まだ記録が少ないので（14日後までそろっている景品は9件）、データがたまったら書き足します。以前この記事では、当時の19件から「1週間で約3割値下がり」と書いていましたが、件数が増えたいまの集計（103件）に合わせて直しました。
+<figure class="kj-fig">
+<div class="kj-fig__title">発売から1週間で、相場はどうなった？</div>
+<div class="kj-stack" role="img" aria-label="1割以上下がった52%、少し下がった10%、ほぼ横ばい17%、上がった21%"><span class="kj-stack__down" style="width:52%">52%</span><span class="kj-stack__down2" style="width:10%">10%</span><span class="kj-stack__flat" style="width:17%">17%</span><span class="kj-stack__up" style="width:21%">21%</span></div>
+<div class="kj-fig__legend"><span><span class="kj-sw" style="background:#2F5D8C"></span>1割以上下がった</span><span><span class="kj-sw" style="background:#A9BFD6"></span>少し下がった</span><span><span class="kj-sw" style="background:#D6D0CA"></span>ほぼ横ばい</span><span><span class="kj-sw kj-sw--me"></span>上がった</span></div>
+<figcaption>103件。3割以上下がったのは22%。<br>ほぼ横ばいは、発売日から±5%以内。</figcaption>
+</figure>
 
-## 実際の相場推移の例
+半分は、1週間で1割以上下がる。
+一方で、2割の景品は値上がりしています。
+「待てば必ず安くなる」とは言えません。
 
-大きく下がった例として、「一番くじちょこっと 転生したらスライムだった件」（発売日：2026年10月2日、1回550円）のA賞「ぬいぐるみマスコット」の落札相場を見てみます。
+上の賞と下の賞で、差はあるのか。
+くらべてみると、ほとんど変わりませんでした。
 
-| 日付 | 落札相場 | 状況 |
-|---|---|---|
-| 9月14日 | ¥3,400 | 発売前（予約段階） |
-| 9月20日〜29日 | ¥3,520 | 発売前の高値 |
-| 10月2日 | ¥3,500 | 発売日 |
-| 10月3日〜4日 | ¥3,300 | 発売直後 |
-| 10月5日〜16日 | ¥1,720 | 流通が増え、発売日の半値以下に |
-| 10月25日 | ¥1,435 | さらに下落 |
+<figure class="kj-fig kj-cmp--wide">
+<div class="kj-fig__title">7日後の値段、上の賞と下の賞<span class="kj-fig__sub">発売日＝100%</span></div>
+<div class="kj-cmp__row" style="margin-top:8px"><span class="kj-cmp__name">上の賞</span><span class="kj-cmp__bar" style="width:87%" role="img" aria-label="A〜C賞とラストワン賞の42件は、真ん中で87%"></span><span class="kj-cmp__val">87%</span></div>
+<div class="kj-cmp__row"><span class="kj-cmp__name">下の賞</span><span class="kj-cmp__bar" style="width:90%" role="img" aria-label="D賞から下の61件は、真ん中で90%"></span><span class="kj-cmp__val">90%</span></div>
+<figcaption>上の賞は、A〜C賞とラストワン賞の42件。下の賞は、そのほかの61件。</figcaption>
+</figure>
 
-この景品は、発売3日後には半値を切りました。7日後の下がり幅は、103件の中で大きいほうから12番目です。いちばん高かったのは発売前の予約の時期で、「発売直後に急いで買う」のが得とは限らない例です。
+差を分けるのは、賞より作品やキャラクター。
+人気作の中心キャラは、値段を保ちやすい。
+そうでない景品は、早く下がりやすいです。
 
-ただ、ここまで下がる景品は一部です。発売前の記録がある53件では、発売前の最初の記録は、発売日の値段とくらべて中央値で95%でした。発売前のほうが高いとは限りません。
+## 大きく下がった例
 
-## くじが売り切れると相場が反発することも
+半値を切った景品も、あります。
 
-くじがなくなり、店頭から新しく出てこなくなると、出回る景品が減って相場が戻ることがある、と言われます。くじのねでは売り切れたあとの動きをまだ十分に測れていないので、よく聞く傾向として書いておきます。
+<figure class="kj-fig">
+<div class="kj-fig__title">ぬいぐるみマスコットの落札相場<span class="kj-fig__sub">円</span></div>
+<div class="kj-cols" role="img" aria-label="発売前3,520円、発売日3,500円、翌日3,300円、3日後1,720円、23日後1,435円">
+<div class="kj-cols__c"><span class="kj-cols__v">3,520</span><span class="kj-cols__bar" style="height:110px"></span></div>
+<div class="kj-cols__c"><span class="kj-cols__v">3,500</span><span class="kj-cols__bar" style="height:109px"></span></div>
+<div class="kj-cols__c"><span class="kj-cols__v">3,300</span><span class="kj-cols__bar" style="height:103px"></span></div>
+<div class="kj-cols__c"><span class="kj-cols__v">1,720</span><span class="kj-cols__bar kj-cols__bar--hi" style="height:54px"></span></div>
+<div class="kj-cols__c"><span class="kj-cols__v">1,435</span><span class="kj-cols__bar kj-cols__bar--hi" style="height:45px"></span></div>
+</div>
+<div class="kj-cols__axis" aria-hidden="true"><span>発売前</span><span>発売日</span><span>翌日</span><span>3日後</span><span>23日後</span></div>
+<div class="kj-fig__tag">3日後には、発売日の半値以下</div>
+<figcaption>一番くじちょこっと 転生したらスライムだった件（2026年10月2日発売、1回550円）のA賞。<br>7日後の下がり幅は、103件の中で大きいほうから12番目。</figcaption>
+</figure>
 
-## 新作くじが出ると旧作が値下がりしやすい
+いちばん高かったのは、発売前の予約の時期。
+急いで買うのが得とは限らない、という例です。
 
-同じ作品の新しいくじが出ると、前のくじの景品への関心が下がって、相場が落ちやすいとも言われます。こちらもまだ測れていませんが、売りたい景品があるなら、同じ作品の新作が出る前に売っておくのもひとつの考え方です。
+ただ、ここまで下がる景品は一部。
+発売前の記録がある景品をくらべると、発売前のほうが高いとも限りませんでした。
 
-## 相場を確認してからくじを引くかどうか判断する
+## 売り切れと新作の影響
 
-引く前に、目当ての景品のいまの相場を見ておくと、引くか買うかを決めやすくなります。くじのねで数えると、A賞1本を発売直後から狙う平均の費用は、ほとんどのくじで落札相場を上回っていました。
+売り切れると、相場が戻ることがある。
+新作が出ると、前のくじは下がりやすいとも。
+どちらもよく言われますが、まだ測れていません。
+データがたまったら、書き足します。
 
-相場の調べ方と、相場から「残り何本ならくじのほうが得か」を逆算する方法は「[一番くじはメルカリで買った方が安い？](/blog/kuji-vs-mercari)」に書きました。
+## 買う・売るタイミングの目安
 
-## シリーズによって相場の動きが異なる
+<figure class="kj-fig">
+<div class="kj-fig__title">いつ、どう動くか</div>
+<div class="kj-vtl">
+<div class="kj-vtl__stage"><span class="kj-vtl__when">発売直後</span><span class="kj-vtl__items"><span>高めのことが多い</span><span>売るなら、早めに出す</span></span></div>
+<div class="kj-vtl__stage"><span class="kj-vtl__when">1週間後</span><span class="kj-vtl__items"><span>真ん中で約1割下がる</span><span>買うなら、相場を見てから</span></span></div>
+<div class="kj-vtl__stage"><span class="kj-vtl__when">完売後</span><span class="kj-vtl__items"><span>戻ることもある（まだ測れていない）</span><span>急がない景品は、様子を見る</span></span></div>
+<div class="kj-vtl__stage kj-vtl__stage--goal"><span class="kj-vtl__when">新作の前</span><span class="kj-vtl__items"><span>下がりやすい（まだ測れていない）</span><span>前のくじの景品は、早めに売る</span></span></div>
+</div>
+</figure>
 
-上のデータでも、7日後の値段は、発売日の半値以下から値上がりまで大きく分かれました。人気の作品の中心のキャラクターは値段を保ちやすく、そうでない景品は早く下がりやすい傾向があります。
+急がないなら、1週間ほど様子を見てもいい。
+待つあいだに、くじで出ることもあります。
 
-相場を調べるときは、同じ作品の前のくじの景品がいくらで取引されているかも見ておくと参考になります。くじのページの「このくじについて」から開ける作品のページでは、前のくじも見られます。
+<p class="kj-aside">引くか買うかのくらべ方は、「<a href="/blog/kuji-vs-mercari">メルカリで買った方が安い？</a>」にまとめました。</p>
 
-## タイミングの目安
-
-| タイミング | 相場の動き（くじのね集計・一般的な傾向） | 考えられること |
-|-----------|-----------|-----------------|
-| 発売直後 | 高めのことが多い | 売るなら早めに出品する |
-| 発売1週間後 | 中央値で約1割下落。半数は1割以上下がるが、2割は上がる | 買うなら相場を確かめてから |
-| 売り切れ後 | 戻ることもある（未計測） | 急がない景品は様子を見る |
-| 同じ作品の新作発売前 | 下がりやすい（未計測） | 前のくじの景品は早めに売る |
-
-いまの景品ごとの相場は、[発売スケジュール](/schedule)から開ける各くじのページで見られます。
+<div class="kj-cta"><p>くじのページで、賞ごとの相場を毎日更新。</p><a href="/schedule">発売スケジュールからくじを探す</a></div>

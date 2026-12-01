@@ -1,78 +1,94 @@
 ---
 title: 一番くじでダブり景品が出たらどうする？余った景品の活用法まとめ
 date: 2026-10-11
-updated: 2026-12-01
+updated: 2026-12-02
 category: 攻略
 summary: 一番くじで同じ賞が複数当たる「ダブり」はどのくらい起きるのか。10回・20回引いたときに同じ賞が2個以上出る確率と、185商品の賞ごとの景品の種類数を集計。ダブった景品の売り方・活用法も紹介します。
+style: talk
+author: くじのね運営
 ---
 
-何回も引いていると、同じ賞の景品が2つ以上当たる「ダブり」が出てきます。まず、ダブりがどのくらい起きるかを数字で見て、そのあと余った景品の使い道をまとめます。
+<p class="kj-lead">また、同じラバーチャームが出た。<br>これで、もう3つ目。<br>余った分は、どうすればいいのか。</p>
+
+**僕は、ダブりは引いた回数の結果だと考えます。**
+同じ賞がいくつも入っている以上、引けば重なる。
+運が悪かったわけでは、ありません。
+起きる頻度と、余った景品の使い道を並べます。
 
 ## ダブりはどのくらい起きる？
 
-一番くじは同じ賞がいくつも入っているので、何回も引けばダブりは自然に起きます。全部で80本のうち、ある賞が10本入っているなら、1回でその賞が出る確率は10/80＝12.5%です。
+本数の多い賞ほど、少ない回数で重なります。
 
-何回か引いたときに「同じ賞が2個以上出る確率」を、引いたくじが戻らない一番くじのしくみ（超幾何分布）で計算すると、こうなります。
+<figure class="kj-fig">
+<div class="kj-fig__title">同じ賞が2個以上出る確率<span class="kj-fig__sub">仮に全80本</span></div>
+<div class="kj-heat" role="img" aria-label="その賞が5本・10本・20本のとき、5回引くと3%・12%・37%、10回で12%・36%・78%、20回で37%・78%・99%">
+<span class="kj-heat__h">引く回数</span><span class="kj-heat__h">その賞が5本</span><span class="kj-heat__h">10本</span><span class="kj-heat__h">20本</span>
+<span class="kj-heat__r">5回</span><span class="kj-heat__c" style="--a:.02">3%</span><span class="kj-heat__c" style="--a:.09">12%</span><span class="kj-heat__c" style="--a:.28">37%</span>
+<span class="kj-heat__r">10回</span><span class="kj-heat__c" style="--a:.09">12%</span><span class="kj-heat__c" style="--a:.27">36%</span><span class="kj-heat__c" style="--a:.58">78%</span>
+<span class="kj-heat__r">20回</span><span class="kj-heat__c" style="--a:.28">37%</span><span class="kj-heat__c" style="--a:.58">78%</span><span class="kj-heat__c" style="--a:.74">99%</span>
+</div>
+<div class="kj-fig__tag">10本の賞なら、10回で3人に1人が重なる</div>
+<figcaption>発売直後から引いた場合です。<br>総本数も、賞ごとの本数も、公表されていない仮定の数字です。</figcaption>
+</figure>
 
-| 引く回数（仮に全80本） | その賞が5本の場合 | 10本の場合 | 20本の場合 |
-|---|---|---|---|
-| 5回 | 2.9% | 11.5% | 36.7% |
-| 10回 | 11.5% | 36.4% | 77.5% |
-| 20回 | 36.7% | 77.5% | 98.7% |
+何十回も引けば、下の賞はまず重なる。
+引く回数が増えるほど、避けられないもの。
 
-※ 総本数・各賞の本数は仮定の数字です（公表されていません）。発売直後から引いた場合の計算です。
+## 下の賞ほど、種類が多い
 
-本数の多い賞ほど、少ない回数でダブります。10本入っている賞なら、10回引くと約3人に1人、20回引くと4人に3人以上が、その賞を2個以上引く計算です。A賞などを狙って20回、30回と引くと、下の賞のダブりはまず避けられません。
+同じ賞が2個出ても、同じ景品とは限りません。
+1つの賞に、何種類かあることが多いからです。
 
-## 下位の賞ほど景品の種類が多い
+<figure class="kj-fig">
+<div class="kj-fig__title">1つの賞に入っている景品の種類<span class="kj-fig__sub">平均</span></div>
+<div class="kj-cols" style="--n:9;column-gap:6px" role="img" aria-label="A賞1.2種類、B賞1.3、C賞1.9、D賞2.7、E賞4.0、F賞6.5、G賞7.4、H賞8.3、I賞8.1">
+<div class="kj-cols__c"><span class="kj-cols__v">1.2</span><span class="kj-cols__bar" style="height:16px"></span></div>
+<div class="kj-cols__c"><span class="kj-cols__v">1.3</span><span class="kj-cols__bar" style="height:17px"></span></div>
+<div class="kj-cols__c"><span class="kj-cols__v">1.9</span><span class="kj-cols__bar" style="height:25px"></span></div>
+<div class="kj-cols__c"><span class="kj-cols__v">2.7</span><span class="kj-cols__bar" style="height:36px"></span></div>
+<div class="kj-cols__c"><span class="kj-cols__v">4.0</span><span class="kj-cols__bar" style="height:53px"></span></div>
+<div class="kj-cols__c"><span class="kj-cols__v">6.5</span><span class="kj-cols__bar kj-cols__bar--hi" style="height:86px"></span></div>
+<div class="kj-cols__c"><span class="kj-cols__v">7.4</span><span class="kj-cols__bar kj-cols__bar--hi" style="height:98px"></span></div>
+<div class="kj-cols__c"><span class="kj-cols__v">8.3</span><span class="kj-cols__bar kj-cols__bar--hi" style="height:110px"></span></div>
+<div class="kj-cols__c"><span class="kj-cols__v">8.1</span><span class="kj-cols__bar kj-cols__bar--hi" style="height:107px"></span></div>
+</div>
+<div class="kj-cols__axis" style="--n:9;column-gap:6px" aria-hidden="true"><span>A賞</span><span>B賞</span><span>C賞</span><span>D賞</span><span>E賞</span><span>F賞</span><span>G賞</span><span>H賞</span><span>I賞</span></div>
+<figcaption>賞品のデータがある185本（2026年11月1日時点、くじのね調べ）。<br>箱に入っている本数ではなく、種類の数です。<br>ラストワン賞は1種類。</figcaption>
+</figure>
 
-同じ賞が2個出ても、その賞に何種類かあれば、まったく同じ景品とはかぎりません。くじのねに登録されている、賞品のデータがある185本（2026年11月1日時点）で、1つの賞に何種類の景品があるかを、賞ごとに平均しました。これは種類の数で、箱に入っている本数ではありません。
+下の賞は、キャラクター違いのグッズが多い。
+同じ賞が出ても、まったく同じとは限りません。
+反対に、A〜C賞は1種類のことが多い。
+2つ出れば、そのまま同じ景品が重なります。
 
-| 賞 | 平均種類数 |
-|---|---|
-| A賞 | 約1.2種類 |
-| B賞 | 約1.3種類 |
-| C賞 | 約1.9種類 |
-| D賞 | 約2.7種類 |
-| E賞 | 約4.0種類 |
-| F賞 | 約6.5種類 |
-| G賞 | 約7.4種類 |
-| H賞 | 約8.3種類 |
-| I賞 | 約8.1種類 |
-| ラストワン賞 | 1種類 |
+<p class="kj-aside">賞ごとの確率は、「<a href="/blog/ichiban-kuji-probability">確率の計算方法</a>」に書きました。</p>
 
-アルファベットが進むほど、種類ははっきり増えます。G〜I賞は平均7〜8種類で、A賞の6倍以上です。下の賞は、ラバーチャームやアクリルスタンドのように、キャラクター違いのグッズが多いためです。
+## ダブった景品の使い道
 
-だから下の賞は、「同じ賞」は出やすくても、「まったく同じ景品」が重なるかは、本数と引いた回数しだいです。反対にA賞〜C賞は1種類のことが多く、同じ賞が2つ出れば、そのまま同じ景品のダブりになります。
+<figure class="kj-fig">
+<div class="kj-fig__title">余った景品の3つの使い道</div>
+<div class="kj-ways__row"><span class="kj-ways__name">売る</span><span class="kj-ways__what"><b>買取かフリマに出す</b>いちばんよくある方法</span></div>
+<div class="kj-ways__row"><span class="kj-ways__name">交換する</span><span class="kj-ways__what"><b>いっしょに引いた仲間と</b>好きなキャラクターに寄せる</span></div>
+<div class="kj-ways__row"><span class="kj-ways__name">飾る・使う</span><span class="kj-ways__what"><b>並べて飾る、ふだん使い</b>タオルやマグカップなど</span></div>
+</figure>
 
-## 活用法① 売る
+売るなら、早めに。
+相場は、発売から1週間で下がりやすい。
+1つは手元に残して、1つを売る手もあります。
 
-いちばんよくある方法です。一番くじの景品は、未開封できれいなら買い手がつきやすく、売り先はおもに3つです。
+<p class="kj-aside">売り先は、「<a href="/blog/ichiban-kuji-sell-where">賞品を売るには？</a>」でくらべました。<br>相場の動きは、「<a href="/blog/ichiban-kuji-price-drop">相場はいつ下がる？</a>」へ。</p>
 
-- 駿河屋などの買取：まとめて送るだけで、査定から振込まで済む。手間は少ないが、金額はフリマより下がりやすい
-- メルカリ：手数料10%がかかるが、相場どおりに売れれば手取りは多め
-- ヤフオク：人気の景品は、入札で値段が上がることがある
+下の賞は種類が多いぶん、交換にも向いています。
+同じ作品が好きな友だちとなら、喜ばれることも。
 
-同じ景品がいくつかあるなら、1つは手元に残して1つを売る、下の賞はまとめて出品する、といった分け方もできます。売り先ごとの手取りの違いや、高く売るための条件、写真の撮り方は「[一番くじの賞品を売るには？駿河屋・メルカリ・ヤフオク比較と高く売るコツ](/blog/ichiban-kuji-sell-where)」にまとめました。
+## ダブりを減らすには
 
-くじのねのデータでは、発売から1週間で、半分の景品が1割以上値下がりしていました（「[一番くじ景品の相場はいつ下がる？](/blog/ichiban-kuji-price-drop)」）。売ると決めたら、早めに出したほうが有利です。
+いちばんの方法は、引きすぎないこと。
+ほしい賞を決めて、残っているかを見てから引く。
+平均の費用を出して、上限も先に決めておきます。
+上限に届いたら、残りは相場で買うほうへ。
 
-## 活用法② 友人・家族と交換・プレゼントする
+ダブりを売って、費用の一部を取り戻す。
+そのつもりなら、戻る額も見積もってください。
 
-同じ作品が好きな友人や家族がいれば、喜んでもらえることがあります。いっしょに同じくじを引いた仲間で、ダブった景品と相手のほしい景品を交換するのも、よくある楽しみ方です。下の賞は種類が多いので、交換して好きなキャラクターに寄せていくこともできます。
-
-## 活用法③ 飾る・使う
-
-フィギュアは、いくつか並べて飾る楽しみ方もあります。タオルやマグカップのような日用品の景品なら、ふだん使いにするのも手です。保存用と使う用に分けている人もいます。未開封のまましまっておくときの注意は「[一番くじの賞品を売るには？](/blog/ichiban-kuji-sell-where)」にあります。
-
-## ダブりを減らすには「狙う賞」と「上限」を先に決める
-
-ダブりを減らすいちばんの方法は、引きすぎないことです。
-
-- ほしい賞を決めて、その賞がまだ残っているかを確かめてから引く
-- 目当ての賞が出るまでの平均の費用を計算して、予算の上限を決める
-- 上限に届いたら、残りは相場で買うほうに切り替える
-
-上の賞を狙って何十回も引けば、上の表のとおり、下の賞のダブりはほぼ確実に出ます。「ダブりを売って費用の一部を取り戻す」つもりで引くなら、どのくらい戻りそうかも先に見積もっておきます。
-
-予算の上限の決め方は「[一番くじの期待値とは？](/blog/kitaichi-toha)」、売るぶんも入れた「実質の費用」の考え方は「[一番くじを全部買い（コンプ）するのはお得？](/blog/ichiban-kuji-all-buy)」に書きました。目当ての賞の平均の費用は、[期待値計算ツール](/calc)で出せます。
+<p class="kj-aside">上限の決め方は「<a href="/blog/kitaichi-toha">期待値とは？</a>」、売るぶんを入れた費用は「<a href="/blog/ichiban-kuji-all-buy">全部買いはお得？</a>」に書きました。</p>
