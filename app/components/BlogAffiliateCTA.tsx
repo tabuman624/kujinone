@@ -1,8 +1,12 @@
 import AffiliateAnchor from './AffiliateAnchor'
+import BuybackLink from './BuybackLink'
 
 // コラムの本文のあとに置く、相場を調べる・売るための外のリンク（2026-12 の作り直しの見た目）。
-// 本文で「相場と比べる」「駿河屋の買取」と書いている記事だけに出す（app/blog/[slug]/page.tsx の COMPARE_CTA_SLUGS・SELL_CTA_SLUGS）。
-// 特定の商品に紐づかないので、一般のキーワードで開く。link_label は前と同じ（〜_blog）。
+// 本文で「相場と比べる」「買取」と書いている記事だけに出す（app/blog/[slug]/page.tsx の COMPARE_CTA_SLUGS・SELL_CTA_SLUGS）。
+// 相場のリンクは、特定の商品に紐づかないので、一般のキーワードで開く。link_label は前と同じ（〜_blog）。
+// 駿河屋のアフィリエイトは管理画面が止まったままで、報酬が出ているか確かめられない（くじページの 8275835 と同じ理由）。
+// なので 2026-12-02 に、相場の枠の駿河屋は Yahoo!ショッピング（もしもアフィリエイト。くじページ・計算ページと同じリンク）に、
+// 売る枠は、くじページと同じフィギュア買取ネット（A8）の宅配買取に入れ替えた。
 const GENERIC_KEYWORD = '一番くじ'
 
 const COMPARE_LINKS = [
@@ -12,13 +16,11 @@ const COMPARE_LINKS = [
     event: 'メルカリで相場を見る【PR】_blog',
   },
   {
-    href: `https://affiliate.suruga-ya.jp/modules/af/af_jump.php?user_id=5303&goods_url=https%3A%2F%2Fwww.suruga-ya.jp%2Fsearch%3Fsearch_word%3D${encodeURIComponent(GENERIC_KEYWORD)}`,
-    label: '駿河屋',
-    event: '駿河屋で相場を見る【PR】_blog',
+    href: `https://af.moshimo.com/af/c/click?a_id=5570999&p_id=1225&pc_id=1925&pl_id=18502&url=${encodeURIComponent(`https://shopping.yahoo.co.jp/search?p=${encodeURIComponent(GENERIC_KEYWORD)}`)}`,
+    label: 'Yahoo!ショッピング',
+    event: 'Yahoo!ショッピングで見る【PR】_blog',
   },
 ]
-
-const SURUGA_KAITORI_URL = `https://affiliate.suruga-ya.jp/modules/af/af_jump.php?user_id=5303&goods_url=${encodeURIComponent('https://www.suruga-ya.jp/man/kaitori/kaitoritop.html')}`
 
 export function CompareCTA() {
   return (
@@ -41,14 +43,8 @@ export function SellCTA() {
   return (
     <section className="px-4 pt-8">
       <div className="bg-white border-[1.5px] border-line rounded-lg px-3 pt-2.5 pb-3">
-        <p className="mb-2 text-xs font-bold text-ink-2">売る【PR】</p>
-        <AffiliateAnchor href={SURUGA_KAITORI_URL} eventLabel="駿河屋に売る_blog" className="flex items-center justify-between gap-3 px-3 py-2.5 rounded-md bg-ground text-sumi hover:text-shu-ink">
-          <span>
-            <span className="block text-[13px] font-bold">駿河屋に売る</span>
-            <span className="block text-[11px] text-ink-2">宅配・出張買取に対応、査定は無料</span>
-          </span>
-          <span aria-hidden="true" className="text-shu-ink">↗</span>
-        </AffiliateAnchor>
+        <p className="mb-2 text-xs font-bold text-ink-2">まとめて売る</p>
+        <BuybackLink tone="plain" eventLabel="買取_フィギュア買取ネット_blog" />
       </div>
     </section>
   )

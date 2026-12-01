@@ -478,8 +478,8 @@ input[type="number"] { -moz-appearance: textfield; }
 .kj-cols__bar--hi { background: var(--color-shu-fill); }
 .kj-cols__axis { margin-top: 6px; text-align: center; white-space: nowrap; font-size: 11px; color: var(--color-ink-2); }
 
-/* 早見表（kj-heat）：数が大きいほど朱を濃くする。--a は 0〜1。文字はどのマスも墨色（--a は 0.75 まで） */
-.kj-heat { display: grid; grid-template-columns: 3.6em repeat(var(--cols, 3), minmax(0, 1fr)); gap: 3px; margin-top: 12px; }
+/* 早見表（kj-heat）：数が大きいほど朱を濃くする。--a は 0〜1。文字はどのマスも墨色（--a は 0.75 まで）。--cols は列の数、--rh は行の名前の幅 */
+.kj-heat { display: grid; grid-template-columns: var(--rh, 3.6em) repeat(var(--cols, 3), minmax(0, 1fr)); gap: 3px; margin-top: 12px; }
 .kj-heat > span { display: flex; align-items: center; justify-content: center; height: 34px; border-radius: 4px; }
 .kj-heat > .kj-heat__h { height: 22px; font-size: 11px; color: var(--color-ink-2); white-space: nowrap; }
 .kj-heat > .kj-heat__r { justify-content: flex-start; font-size: 12.5px; font-weight: 700; }
