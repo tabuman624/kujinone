@@ -363,6 +363,62 @@ body {
 .kj-rank__bar::after { content: ''; position: absolute; left: var(--x); top: -3px; bottom: -3px; border-left: 2px dashed var(--color-sumi); }
 .kj-rank__times { text-align: right; white-space: nowrap; font-size: 11.5px; font-weight: 700; line-height: 14px; color: var(--color-ink-3); }
 
+/* 期間の帯（kj-range）：いつからいつまで、の目安。left と width は軸（--max までの日数）に対する % */
+.kj-range__row { padding: 8px 0; }
+.kj-range__row + .kj-range__row { border-top: 1px solid var(--color-rule); }
+.kj-range__head { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 700; }
+.kj-range__head small { font-size: 12px; font-weight: 700; color: var(--color-shu-ink); white-space: nowrap; }
+.kj-range__track { position: relative; height: 12px; margin-top: 6px; border-radius: 6px; background: var(--color-rule); }
+.kj-range__bar { position: absolute; top: 0; bottom: 0; border-radius: 6px; background: var(--color-shu-fill); }
+.kj-range__bar--open { border-radius: 6px 0 0 6px; background: linear-gradient(90deg, var(--color-shu-fill) 60%, rgba(212, 65, 44, 0.15)); }
+.kj-range__axis { position: relative; height: 18px; margin-top: 6px; font-size: 11px; color: var(--color-ink-2); }
+.kj-range__axis > span { position: absolute; top: 0; white-space: nowrap; }
+
+/* 店ごとの箱（kj-store）：同じだけ売れても、入る箱の数で残りが変わる */
+.kj-store__row { display: grid; grid-template-columns: 3em minmax(0, 1fr) auto; column-gap: 10px; align-items: center; min-height: 48px; }
+.kj-store__row + .kj-store__row { border-top: 1px solid var(--color-rule); }
+.kj-store__name { font-family: var(--font-maru); font-weight: 900; font-size: 14px; }
+.kj-boxes { display: flex; gap: 6px; }
+.kj-box { width: 28px; height: 28px; border-radius: 4px; }
+.kj-box--sold { background: #C9C2BB; }
+.kj-box--left { background: var(--color-tag); border: 2px solid var(--color-shu-fill); }
+.kj-verdict--ok { background: var(--color-tag); border-color: var(--color-tag); color: var(--color-shu-ink); }
+
+/* 方法を並べる（kj-ways）：左に名前、右にわかること */
+.kj-ways__row { display: grid; grid-template-columns: 7.5em minmax(0, 1fr); column-gap: 10px; align-items: center; padding: 10px 0; }
+.kj-ways__row + .kj-ways__row { border-top: 1px solid var(--color-rule); }
+.kj-ways__name { padding: 6px 4px; border-radius: 4px; background: var(--color-sumi); color: #fff; text-align: center; font-family: var(--font-maru); font-weight: 900; font-size: 12px; line-height: 1.3; }
+.kj-ways__what { font-size: 12.5px; line-height: 1.6; color: var(--color-ink-3); }
+.kj-ways__what b { display: block; font-size: 13px; color: var(--color-sumi); }
+
+/* 点の並び（kj-dots）：ばらつきを見せる。left は軸に対する %（対数の軸もここで決める） */
+.kj-dots__row { display: grid; grid-template-columns: 8em minmax(0, 1fr); column-gap: 8px; align-items: center; min-height: 34px; }
+.kj-dots__name { font-size: 11.5px; line-height: 1.35; color: var(--color-ink-3); }
+.kj-dots__track { position: relative; height: 24px; }
+.kj-dots__track::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; border-top: 1px solid var(--color-line); }
+.kj-dots__dot { position: absolute; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--color-shu-fill); }
+.kj-dots__val { position: absolute; top: 50%; transform: translateY(-50%); white-space: nowrap; font-size: 11.5px; font-weight: 700; }
+.kj-dots__axis { position: relative; height: 18px; margin: 4px 0 0 calc(8em + 8px); font-size: 11px; color: var(--color-ink-2); border-top: 1px solid var(--color-line); }
+.kj-dots__axis > span { position: absolute; top: 3px; transform: translateX(-50%); white-space: nowrap; }
+.kj-fig__sec { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--color-rule); font-size: 12px; font-weight: 700; color: var(--color-ink-2); }
+
+/* 2本の棒でくらべる（kj-cmp） */
+.kj-cmp__row { display: grid; grid-template-columns: 4.5em minmax(0, 1fr) 3.6em; column-gap: 10px; align-items: center; min-height: 34px; }
+.kj-cmp__name { font-size: 12.5px; font-weight: 700; }
+.kj-cmp__bar { height: 14px; border-radius: 0 4px 4px 0; background: #B5ACA4; }
+.kj-cmp__bar--hi { background: var(--color-shu-fill); }
+.kj-cmp__val { text-align: right; white-space: nowrap; font-family: var(--font-maru); font-weight: 900; font-size: 14px; }
+
+/* 縦の時間の流れ（kj-vtl）：いつ、何をするか */
+.kj-vtl { margin-top: 12px; }
+.kj-vtl__stage { display: grid; grid-template-columns: 4.5em minmax(0, 1fr); column-gap: 10px; }
+.kj-vtl__when { padding-top: 1px; font-family: var(--font-maru); font-weight: 900; font-size: 13px; line-height: 1.5; }
+.kj-vtl__items { position: relative; padding: 0 0 14px 16px; border-left: 2px solid #D6D0CA; }
+.kj-vtl__stage:last-child .kj-vtl__items { padding-bottom: 0; border-left-color: transparent; }
+.kj-vtl__items::before { content: ''; position: absolute; left: -7px; top: 4px; width: 12px; height: 12px; border-radius: 50%; background: var(--color-sumi); }
+.kj-vtl__stage--goal .kj-vtl__items::before { background: var(--color-shu-fill); }
+.kj-vtl__items > span { display: block; font-size: 12.5px; line-height: 1.7; color: var(--color-ink-3); }
+
 /* number inputs without spinners */
 input[type="number"]::-webkit-outer-spin-button,
 input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
