@@ -468,3 +468,34 @@ input[type="number"] { -moz-appearance: textfield; }
 .kj-stack__flat { background: #D6D0CA; color: var(--color-ink-3) !important; }
 .kj-stack__up { background: var(--color-shu-fill); }
 .kj-cmp--wide .kj-cmp__row { grid-template-columns: 6.5em minmax(0, 1fr) 4.2em; }
+
+/* 縦の棒（kj-cols）：左から右へ、順に並ぶもの（残りが減るなど）。棒の高さは px で書く（いちばん高い棒を 110px に） */
+.kj-cols, .kj-cols__axis { display: grid; grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr)); column-gap: 10px; }
+.kj-cols { align-items: end; margin-top: 14px; border-bottom: 1.5px solid #B5ACA4; }
+.kj-cols__c { display: flex; flex-direction: column; align-items: center; }
+.kj-cols__v { margin-bottom: 4px; white-space: nowrap; font-family: var(--font-maru); font-weight: 900; font-size: 13px; }
+.kj-cols__bar { width: 100%; max-width: 36px; border-radius: 4px 4px 0 0; background: #B5ACA4; }
+.kj-cols__bar--hi { background: var(--color-shu-fill); }
+.kj-cols__axis { margin-top: 6px; text-align: center; white-space: nowrap; font-size: 11px; color: var(--color-ink-2); }
+
+/* 早見表（kj-heat）：数が大きいほど朱を濃くする。--a は 0〜1。文字はどのマスも墨色（--a は 0.75 まで） */
+.kj-heat { display: grid; grid-template-columns: 3.6em repeat(var(--cols, 3), minmax(0, 1fr)); gap: 3px; margin-top: 12px; }
+.kj-heat > span { display: flex; align-items: center; justify-content: center; height: 34px; border-radius: 4px; }
+.kj-heat > .kj-heat__h { height: 22px; font-size: 11px; color: var(--color-ink-2); white-space: nowrap; }
+.kj-heat > .kj-heat__r { justify-content: flex-start; font-size: 12.5px; font-weight: 700; }
+.kj-heat__c { font-family: var(--font-maru); font-weight: 900; font-size: 14px; background: color-mix(in srgb, var(--color-shu-fill) calc(var(--a) * 100%), #F7F5F2); }
+
+/* 折れ線（kj-line）：SVG をそのまま置く。viewBox の幅は 300。広い画面でも文字が大きくなりすぎないよう、幅は 380px まで */
+.kj-line { display: block; width: 100%; max-width: 380px; height: auto; margin: 10px auto 0; overflow: visible; }
+.kj-line text { font-size: 10.5px; fill: var(--color-ink-2); }
+.kj-line .kj-line__lab { font-size: 12px; font-weight: 700; }
+
+/* 区切り（kj-gaps）：外れのくじが、目当ての賞で等分されるようす（平均の回数の「＋1」の説明） */
+.kj-gaps__row { margin-top: 12px; }
+.kj-gaps__row + .kj-gaps__row { padding-top: 10px; border-top: 1px solid var(--color-rule); }
+.kj-gaps__head { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 700; }
+.kj-gaps__head small { font-size: 12px; font-weight: 700; color: var(--color-shu-ink); white-space: nowrap; }
+.kj-gaps__bar { display: flex; gap: 2px; height: 30px; margin-top: 6px; }
+.kj-gaps__bar > span { display: flex; align-items: center; justify-content: center; border-radius: 3px; white-space: nowrap; font-size: 11px; }
+.kj-gaps__miss { flex: 1 1 0; min-width: 0; background: var(--color-line); color: var(--color-ink-3); }
+.kj-gaps__hit { flex: 0 0 24px; background: var(--color-shu-fill); color: #fff; font-family: var(--font-maru); font-weight: 900; font-size: 12px !important; }

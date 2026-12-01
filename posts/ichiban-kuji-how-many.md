@@ -1,100 +1,151 @@
 ---
 title: 一番くじは何回引けば当たる？A賞までの平均回数と目安
 date: 2026-10-11
-updated: 2026-12-01
+updated: 2026-12-02
 category: 期待値
 summary: 全本数を仮に80本とすると、A賞が1本なら平均40.5回目、2本なら27回目に当たる計算です。目当ての賞が当たるまでの平均回数の計算式と、賞の本数別・残り本数別の早見表、平均回数と「当たる確率」の違いを解説します。
+style: talk
+author: くじのね運営
 ---
 
-目当ての賞が出るまでの平均の回数は、「(残りの総本数＋1)÷(目当ての賞の残り＋1)」で出せます。全部で80本、A賞が1本なら平均40.5回、2本なら平均27回です。
+<p class="kj-lead">80本の中に、A賞が1本。<br>なら、平均80回で当たる？<br>実は、平均はその半分ほどです。</p>
 
-## 1ロットは何回分？
+**僕は、平均の回数を「費用の目安」だと考えます。**
+当たる回数、ではないんです。
+平均まで引いて当たるのは、半分ほどの人。
+それでも、予算を考えるものさしにはなる。
+出し方から、順に見ていきます。
 
-1ロット（1箱）に何本入っているかは、公表されていません。商品によっても違います。くじのねでは、よくある構成として80本と仮定して、平均の回数や費用を計算しています。
+## 平均の回数を出す式
 
-店頭で残りの本数がわかったら、その数字で計算し直すのがいちばん正確です。[期待値計算ツール](/calc)に残りの本数を入れれば、目当ての賞が出るまでの平均の回数と費用がわかります。
+一番くじは、引いたくじが箱に戻りません。
+外れが減っていくぶん、平均は短くなる。
 
-## 平均回数の計算式
+<figure class="kj-fig">
+<div class="kj-fig__title">目当てが出るまでの、平均の回数</div>
+<div class="kj-formula"><b>（残り＋1）÷（目当て＋1）</b><small>残りの総本数と、目当ての賞の残り</small></div>
+<div class="kj-formula__ex">全80本・A賞1本なら<br><b>81 ÷ 2 ＝ 40.5回</b></div>
+</figure>
 
-一番くじは、引いたくじを箱に戻さない「非復元抽出」です。目当ての賞が出るまでの平均の回数は、次の式で計算できます。
+1箱に何本入っているかは、公表されていません。
+ここでは、仮に80本で計算します。
 
-**平均の回数 ＝（残りの総本数＋1）÷（目当ての賞の残り＋1）**
+なぜ「＋1」なのか。
+外れが、目当ての賞で区切られると考えます。
 
-### なぜ「＋1」が付くのか
+<figure class="kj-fig">
+<div class="kj-fig__title">外れは、目当ての賞で等分される</div>
+<div class="kj-gaps__row"><div class="kj-gaps__head">A賞が1本<small>最初のA賞は平均40.5本目</small></div><div class="kj-gaps__bar" role="img" aria-label="外れ79本が、A賞の前と後ろに39.5本ずつ分かれる"><span class="kj-gaps__miss">外れ39.5本</span><span class="kj-gaps__hit">A</span><span class="kj-gaps__miss">外れ39.5本</span></div></div>
+<div class="kj-gaps__row"><div class="kj-gaps__head">A賞が2本<small>最初のA賞は平均27本目</small></div><div class="kj-gaps__bar" role="img" aria-label="外れ78本が、2本のA賞で3つに分かれ、26本ずつになる"><span class="kj-gaps__miss">外れ26本</span><span class="kj-gaps__hit">A</span><span class="kj-gaps__miss">外れ26本</span><span class="kj-gaps__hit">A</span><span class="kj-gaps__miss">外れ26本</span></div></div>
+<figcaption>仮に全80本。<br>並びはばらばらなので、平均するとどの区切りにも同じ本数が入ります。<br>区切りの数は、目当ての本数＋1。</figcaption>
+</figure>
 
-80本のくじにA賞が1本だけ入っているとき、A賞は1本目から80本目のどこにでも、同じ確率で入っています。平均すると、真ん中の(1＋80)÷2＝40.5本目です。
+平均すると、外れは区切りの数で等分される。
+最初のA賞は、1つ目の区切りのすぐ後ろです。
 
-A賞が2本なら、A賞以外の78本が「1本目のA賞より前」「2本のA賞のあいだ」「2本目より後」の3つに分かれます。並びはランダムなので、平均するとどこにも78÷3＝26本ずつ入り、最初のA賞は平均27本目に来ます。これは(80＋1)÷(2＋1)＝27と同じで、これを一般の形にしたのが上の式です。
+「80回に1回だから、平均80回」。
+これは、引いたものが戻るガチャの計算です。
+外れが減る一番くじは、その半分ほどで済む。
 
-「80本に1本なら、80回に1回だから平均80回」と考えがちですが、それは引いたものが戻るガチャの計算です。一番くじは外れが減っていくので、平均はその半分ほどになります。
+## 目当ての本数で、回数は変わる
 
-## 目当ての賞の本数別：平均回数と費用
+A賞でもB賞でもいいなら、本数を足します。
+狙いを広げるだけで、平均はぐっと減る。
 
-全部で80本、1回850円として、目当ての賞の本数ごとに計算しました。「A賞かB賞のどちらでもいい」のように狙う賞がいくつかあるときは、その賞の本数を足して当てはめます。
+<figure class="kj-fig">
+<div class="kj-fig__title">目当ての本数と、平均の回数<span class="kj-fig__sub">仮に全80本</span></div>
+<div class="kj-cmp__row" style="margin-top:8px"><span class="kj-cmp__name">1本</span><span class="kj-cmp__bar" style="width:100%" role="img" aria-label="目当てが1本なら平均40.5回"></span><span class="kj-cmp__val">40.5回</span></div>
+<div class="kj-cmp__row"><span class="kj-cmp__name">2本</span><span class="kj-cmp__bar kj-cmp__bar--hi" style="width:66.7%" role="img" aria-label="2本なら平均27回"></span><span class="kj-cmp__val">27回</span></div>
+<div class="kj-cmp__row"><span class="kj-cmp__name">3本</span><span class="kj-cmp__bar" style="width:50%" role="img" aria-label="3本なら平均20.3回"></span><span class="kj-cmp__val">20.3回</span></div>
+<div class="kj-cmp__row"><span class="kj-cmp__name">4本</span><span class="kj-cmp__bar" style="width:40%" role="img" aria-label="4本なら平均16.2回"></span><span class="kj-cmp__val">16.2回</span></div>
+<div class="kj-cmp__row"><span class="kj-cmp__name">5本</span><span class="kj-cmp__bar" style="width:33.3%" role="img" aria-label="5本なら平均13.5回"></span><span class="kj-cmp__val">13.5回</span></div>
+<div class="kj-fig__tag">1本から2本で、平均は3分の2に</div>
+<figcaption>1回850円なら、1本で約34,400円、2本で約22,950円。<br>総本数も賞の本数も、仮定の数字です。</figcaption>
+</figure>
 
-| 目当ての本数（仮に全80本） | 平均回数 | 平均費用（1回850円） |
-|---|---|---|
-| 1本 | 40.5回 | 約34,400円 |
-| 2本 | 27回 | 約22,950円 |
-| 3本 | 約20.3回 | 約17,200円 |
-| 4本 | 16.2回 | 約13,800円 |
-| 5本 | 13.5回 | 約11,500円 |
+1本から2本に広げるのが、いちばん効きます。
+では、実際のくじで見るとどうか。
 
-※ 総本数・賞の本数は仮定の数字です。
+<figure class="kj-fig kj-cmp--wide">
+<div class="kj-fig__title">発売直後から、B賞1本を狙うと<span class="kj-fig__sub">円</span></div>
+<div class="kj-fig__sec" style="margin-top:10px;padding-top:0;border-top:0">ベルセルク 宿命の双極（1回850円）</div>
+<div class="kj-cmp__row"><span class="kj-cmp__name">平均の費用</span><span class="kj-cmp__bar kj-cmp__bar--hi" style="width:96.6%" role="img" aria-label="ガッツ MASTERLISE を狙う平均の費用は約34,400円"></span><span class="kj-cmp__val">約3.4万</span></div>
+<div class="kj-cmp__row"><span class="kj-cmp__name">落札相場</span><span class="kj-cmp__bar" style="width:19.9%" role="img" aria-label="ガッツ MASTERLISE の落札相場は約7,100円"></span><span class="kj-cmp__val">約7,100</span></div>
+<div class="kj-fig__sec">チェンソーマン レゼ篇 第2弾（1回880円）</div>
+<div class="kj-cmp__row"><span class="kj-cmp__name">平均の費用</span><span class="kj-cmp__bar kj-cmp__bar--hi" style="width:100%" role="img" aria-label="レゼ MASTERLISE を狙う平均の費用は約35,600円"></span><span class="kj-cmp__val">約3.6万</span></div>
+<div class="kj-cmp__row"><span class="kj-cmp__name">落札相場</span><span class="kj-cmp__bar" style="width:45.2%" role="img" aria-label="レゼ MASTERLISE の落札相場は約16,100円"></span><span class="kj-cmp__val">約1.6万</span></div>
+<figcaption>B賞はどちらも MASTERLISE のフィギュア。<br>仮に全80本・B賞1本で、平均40.5回。<br>相場はヤフオクの落札の中央値（2026年10月24日時点、くじのね調べ）。</figcaption>
+</figure>
 
-狙う賞を1本から2本に広げるだけで、平均の回数は40.5回から27回まで減ります。
+どちらも、平均の費用が相場を大きく上回る。
+ただし、これは残りが80本のときの話です。
 
-## 残り本数別：平均回数の早見表
+<p class="kj-aside">くらべ方は、「<a href="/blog/kuji-vs-mercari">メルカリで買った方が安い？</a>」へ。</p>
 
-店頭のくじは、もう何本か引かれていることがほとんどです。目当ての賞がまだ残っていれば、残りが少ないほど平均の回数は減ります。
+## 残りが減ると、平均も減る
 
-| 残りの総本数 | 目当てが1本残っている場合 | 目当てが2本残っている場合 |
-|---|---|---|
-| 80本 | 40.5回 | 27回 |
-| 60本 | 30.5回 | 約20.3回 |
-| 40本 | 20.5回 | 約13.7回 |
-| 30本 | 15.5回 | 約10.3回 |
-| 20本 | 10.5回 | 7回 |
-| 10本 | 5.5回 | 約3.7回 |
-| 5本 | 3回 | 2回 |
+店のくじは、たいてい何本か引かれています。
+目当てが残っていれば、平均の回数も減る。
 
-1回の値段をかければ平均の費用になります（残り20本、目当てが1本残り、1回850円なら10.5×850＝約8,900円）。
+<figure class="kj-fig">
+<div class="kj-fig__title">残りの本数と、平均の回数<span class="kj-fig__sub">早見表</span></div>
+<div class="kj-heat" style="--cols:2" role="img" aria-label="目当てが1本残りと2本残りのとき、残り80本で40.5回と27回、40本で20.5回と13.7回、20本で10.5回と7回、10本で5.5回と3.7回、5本で3回と2回">
+<span class="kj-heat__h">残り</span><span class="kj-heat__h">目当てが1本残り</span><span class="kj-heat__h">2本残り</span>
+<span class="kj-heat__r">80本</span><span class="kj-heat__c" style="--a:.6">40.5回</span><span class="kj-heat__c" style="--a:.4">27回</span>
+<span class="kj-heat__r">40本</span><span class="kj-heat__c" style="--a:.3">20.5回</span><span class="kj-heat__c" style="--a:.2">13.7回</span>
+<span class="kj-heat__r">20本</span><span class="kj-heat__c" style="--a:.16">10.5回</span><span class="kj-heat__c" style="--a:.1">7回</span>
+<span class="kj-heat__r">10本</span><span class="kj-heat__c" style="--a:.08">5.5回</span><span class="kj-heat__c" style="--a:.05">3.7回</span>
+<span class="kj-heat__r">5本</span><span class="kj-heat__c" style="--a:.04">3回</span><span class="kj-heat__c" style="--a:.03">2回</span>
+</div>
+<figcaption>1回の値段をかけると、平均の費用になります。<br>残り20本・目当て1本・1回850円なら、約8,900円。</figcaption>
+</figure>
 
-ただ、目当ての賞がもう出てしまっていれば、何回引いても当たりません。残りの本数といっしょに、どの賞が残っているかも見てください。確かめ方は「[一番くじはどのくらいで売り切れる？確認方法と再入荷](/blog/ichiban-kuji-sell-out)」にまとめました。
+目当てが出たあとだと、もう当たりません。
+残りの本数と、どの賞が残っているか。
+両方を見てから、決めてください。
 
-## 平均回数は「その回数で必ず当たる」ではない
+<p class="kj-aside">残りの確かめ方は、「<a href="/blog/ichiban-kuji-sell-out">一番くじはどのくらいで売り切れる？</a>」にまとめました。</p>
 
-平均の回数は、たくさんの人が同じように引いたときの平均です。その回数まで引けば当たる、という意味ではありません。
+<div class="kj-cta"><p>残りの本数で、平均の回数と費用が出ます。</p><a href="/calc">残りの本数で計算する</a></div>
 
-全部で80本、A賞1本なら平均は40.5回ですが、40回引いた時点でA賞が出ている確率はちょうど50%です。A賞が2本なら平均は27回で、27回引いて出ている確率は約56%。残りの約44%の人は、もっと引くことになります。
+## 平均で当たるとはかぎらない
 
-「○回引いたら何%で当たるか」は「[一番くじの確率の計算方法](/blog/ichiban-kuji-probability)」の早見表にあります。平均の回数は「費用の目安」、当たる確率は「その予算で足りる見込み」として使い分けると、決めやすくなります。
+平均の回数は、大勢が引いたときの平均です。
+その回数で必ず当たる、わけではない。
 
-## 「絶対に当てたい」なら何本必要？
+<figure class="kj-fig">
+<div class="kj-fig__title">平均の回数まで引いて、当たっている人<span class="kj-fig__sub">全80本・A賞1本</span></div>
+<div class="kj-stat"><b>50%</b><span>の人が、40回までに当たる</span></div>
+<div class="kj-meter" role="img" aria-label="40回までに当たる人は50%"><span style="width:50%"></span></div>
+<div class="kj-meter__ends"><span>40回までに当たる</span><span>41回から</span></div>
+<figcaption>A賞1本の平均は40.5回。<br>A賞2本なら、平均の27回までに当たるのは約56%。</figcaption>
+</figure>
 
-確実に当てたいなら、話は変わります。目当ての賞が1本だけなら、それが最後の1本として残っていることもあるので、確実に引くには残りを全部引くことになります。全部で80本、1回850円なら、発売直後からでは68,000円です。全部買いの費用と注意点は「[一番くじを全部買い（コンプ）するのはお得？](/blog/ichiban-kuji-all-buy)」に書きました。
+残りの半分は、もっと引くことになります。
+平均は、費用の目安として使うのがちょうどいい。
 
-「どうしてもほしい」なら、メルカリや駿河屋の相場も見ておく価値があります。くじのねで発売済みの76本のA賞を調べると、73本で、落札相場のほうが発売直後からくじで狙う平均の費用より低い値段でした（「[一番くじはメルカリで買った方が安い？](/blog/kuji-vs-mercari)」）。
+<p class="kj-aside">何回で何%かは、「<a href="/blog/ichiban-kuji-probability">確率の計算方法</a>」の早見表へ。</p>
 
-## 予算から「何回まで引くか」を決める
+どうしても当てたいなら、話は変わります。
+目当てが、最後の1本に残ることもあるからです。
+確実に当てるには、残りを全部引くしかない。
 
-「何回引けばいいか」より先に、「いくらまで使うか」を決めるやり方もあります。
+<p class="kj-aside">その費用は、「<a href="/blog/ichiban-kuji-all-buy">全部買いはお得？</a>」で計算しました。</p>
 
-予算5,000円、1回700円のくじなら、引けるのは7回です。全部で80本、A賞1本なら、発売直後から7回引いてA賞が出る確率は7/80で約9%。これを知ったうえで「当たればうれしい」と割り切って引くのか、最初から相場で買うのかを決めると、あとで悔やみにくくなります。予算の上限の決め方は「[一番くじの期待値とは？](/blog/kitaichi-toha)」にあります。
+## 予算から、引く回数を決める
 
-## 実際のくじで計算してみた（2026年10月時点）
+何回引くかより先に、いくら使うかを決める。
+そんな決め方もあります。
 
-実在のくじで計算してみます。総本数は公表されていないので80本と仮定し、目当ての賞が何本入っているかもわからないので、1本の場合と2本の場合を並べました。
+<figure class="kj-fig">
+<div class="kj-fig__title">予算から、引ける回数を出す</div>
+<div class="kj-formula"><b>予算 ÷ 1回の値段</b><small>＝引ける回数</small></div>
+<div class="kj-formula__ex">予算5,000円・1回700円なら<br><b>7回まで</b></div>
+<figcaption>仮に全80本・A賞1本なら、7回で当たる確率は約9%。</figcaption>
+</figure>
 
-| くじ名（1回の値段） | 目当ての賞 | 1本の場合 | 2本の場合 |
-|---|---|---|---|
-| 一番くじ ベルセルク 宿命の双極（850円） | B賞 ガッツ MASTERLISE | 平均40.5回・約34,400円 | 平均27回・約22,950円 |
-| 一番くじ 劇場版『チェンソーマン レゼ篇』第2弾（880円） | B賞 レゼ MASTERLISE | 平均40.5回・約35,600円 | 平均27回・約23,800円 |
+当たればうれしい、と割り切って引くか。
+最初から、相場で買うのも手です。
+先に決めておけば、あとで悔やみにくい。
 
-2026年10月24日時点のヤフオクの落札相場（直近の落札価格の中央値、くじのね調べ）は、ガッツ MASTERLISE が約7,100円、レゼ MASTERLISE が約16,100円でした。発売直後から狙う場合は、どちらも平均の費用のほうが相場を大きく上回る計算です。相場とのくらべ方は「[一番くじはメルカリで買った方が安い？](/blog/kuji-vs-mercari)」に書きました。
-
-自分のくじの平均の費用は、[期待値計算ツール](/calc)で出せます。
-
-## 何回で当たるか気になっている人が多い賞
-
-くじのねでは、くじのページで賞の画像が開かれた数と、計算ページで狙う賞に選ばれた数を数えて、[人気ランキング](/ranking/wanted)の「人気の賞」に載せています。狙っている賞がほかの人からも注目されているか、ここで見られます。
+<p class="kj-aside">上限の決め方は、「<a href="/blog/kitaichi-toha">一番くじの期待値とは？</a>」へ。<br>狙われている賞は、<a href="/ranking/wanted">人気ランキング</a>で見られます。</p>
