@@ -140,7 +140,7 @@ A店は完売でも、B店にはまだある。
 注目の高いくじは、早めに動いたほうが安心です。
 発売前の注目は、[人気ランキング](/ranking/wanted)にあります。
 
-<p class="kj-aside">発売日は、<a href="/schedule">発売スケジュール</a>で。<br>扱う店は、<a href="/store">取扱店から探す</a>で見られます。<br>狙う賞ごとの行く時期は、「<a href="/blog/ichiban-kuji-order">一番くじは引く順番・タイミングで有利不利はある？</a>」へ。</p>
+<p class="kj-aside">発売日は、<a href="/schedule">発売スケジュール</a>で。<br>扱う店は、<a href="/store">取扱店から探す</a>で見られます。<br>行く時期は、「<a href="/blog/ichiban-kuji-order">一番くじは発売日に行くべき？</a>」へ。</p>
 
 ## よくある疑問
 

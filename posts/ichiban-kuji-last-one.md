@@ -106,7 +106,7 @@ author: くじのね運営
 結局いちばん確かなのは、自分の目で見ること。
 店の掲示か、ONLINEの箱で確かめてください。
 
-<p class="kj-aside">発売日に行くか迷ったら、「<a href="/blog/ichiban-kuji-order">一番くじは引く順番・タイミングで有利不利はある？</a>」もどうぞ。</p>
+<p class="kj-aside">行く日に迷ったら、「<a href="/blog/ichiban-kuji-order">発売日に行くべき？</a>」もどうぞ。</p>
 
 ## 店頭と一番くじONLINEでの取り方
 
