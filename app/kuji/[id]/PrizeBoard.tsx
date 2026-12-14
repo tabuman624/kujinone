@@ -89,6 +89,9 @@ export default function PrizeBoard({
   const totalCount = counts.reduce((a, b) => a + b, 0)
   const maxCount = Math.max(0, ...counts)
   const hasInterest = interest != null && totalCount > 0
+  // 上げ下げ（▲▼）が1つでもあるときだけ、売るならに▲▼の列を作る。
+  // 発売から日が浅いくじはどの賞にも無く、空いた列のぶん値段が左に寄って見えていた（2026-12-15、オーナーの指摘）
+  const hasTrend = prizes.some(p => p.trend != null)
 
   // 画像のある賞だけを、大きくしたときにめくれる順にする
   const withImage = prizes.map((p, i) => (p.imageUrl ? i : -1)).filter(i => i >= 0)
@@ -183,7 +186,7 @@ export default function PrizeBoard({
                   <span className="text-sm text-ink-2">—</span>
                 )}
               </span>
-              {sell && (
+              {sell && hasTrend && (
                 <span
                   className="kj-anim flex-shrink-0 w-11 text-right text-[11px] font-bold tabular-nums"
                   style={{
@@ -247,7 +250,7 @@ export default function PrizeBoard({
         <div className="border-t border-rule px-3 pt-2.5 pb-3 text-[11px] leading-relaxed text-ink-2">
           {note && <p>{note}</p>}
           {sell ? (
-            prizes.some(p => p.trend != null) && <p>▲▼＝発売直後の3日から、直近の3日までの動き</p>
+            hasTrend && <p>▲▼＝発売直後の3日から、直近の3日までの動き</p>
           ) : (
             hasInterest && <p>赤い線{showShare ? 'と％' : ''}＝注目の多さ</p>
           )}
