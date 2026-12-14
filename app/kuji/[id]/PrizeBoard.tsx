@@ -13,6 +13,7 @@ import { trackInterest } from '../../lib/trackInterest'
 // - 1つの賞を1行に。左に賞の画像（押すと大きくなり、左右にめくれる）、名前の上に穴の開いた札の形の「A賞」。
 // - 発売後は「買うなら／売るなら」のタブ。買うならはお店で売られている値段（freshValue）、売るならはヤフオクで
 //   売れた値段（freshAuctionValue）と、発売直後→直近の上げ下げ。行を押すとメルカリ（売るならは売り切れの出品）。
+//   2つのタブの中身は、どちらも HTML に入れておき、選んでいない方を hidden で隠す（下の panel）。
 // - 注目（画像を開いた数と、計算で狙う賞に選んだ数。prize_interest）は、各行の下の端の朱の線。
 //   閲覧のたびに変わる数なので、HTML には入れずにブラウザで読む（ISR の書き込みを増やさないため。liveCounts.ts）。
 // - 発売前は値段の代わりに注目の割合を出す。
@@ -84,7 +85,6 @@ export default function PrizeBoard({
     return () => { cancelled = true }
   }, [prizes])
 
-  const sell = tabs && tab === 'sell'
   const counts = prizes.map(p => interest?.[p.id] ?? 0)
   const totalCount = counts.reduce((a, b) => a + b, 0)
   const maxCount = Math.max(0, ...counts)
@@ -128,37 +128,18 @@ export default function PrizeBoard({
   })
 
   const flipName = flips === 0 ? null : flips % 2 ? 'kjFlipA' : 'kjFlipB'
-  const date = sell ? sellDate : buyDate
+  // 判子とゲージの動きは、最初に数が届いたときの1回だけ。タブを戻したときに動き直さないよう、切り替えたあとは外す
+  const firstView = flips === 0
 
-  return (
-    <>
-      {tabs && (
-        <div role="tablist" aria-label="値段の見方" className="relative z-[1] flex gap-1">
-          {(['buy', 'sell'] as const).map(t => (
-            <button
-              key={t}
-              type="button"
-              role="tab"
-              id={`price-tab-${t}`}
-              aria-selected={tab === t}
-              aria-controls="price-panel"
-              onClick={() => select(t)}
-              className={`kj-anim flex-1 h-11 -mb-[1.5px] rounded-t-lg border-[1.5px] border-line font-maru font-black text-[15px] transition-colors ${
-                tab === t ? 'bg-white text-sumi border-b-white shadow-[inset_0_3px_0_var(--color-shu-fill)]' : 'bg-tab-off text-ink-2 hover:text-sumi'
-              }`}
-            >
-              {t === 'buy' ? '買うなら' : '売るなら'}
-            </button>
-          ))}
-        </div>
-      )}
-
-      <div
-        id="price-panel"
-        role={tabs ? 'tabpanel' : undefined}
-        aria-labelledby={tabs ? `price-tab-${tab}` : undefined}
-        className={`bg-white border-[1.5px] border-line ${tabs ? 'rounded-b-lg' : 'rounded-lg'}`}
-      >
+  // 「買うなら」と「売るなら」の中身。両方を HTML に入れておき、選んでいない方は隠す（2026-12-15）。
+  // 以前は選んでいるタブだけを描いていたので、売るならの値段（ヤフオクの落札相場と上げ下げ）が HTML に無く、
+  // Google から見えていなかった。12/1 より前の「相場のまとめ」は両方を HTML に入れていた。
+  const panel = (mode: Tab) => {
+    const sell = mode === 'sell'
+    const date = sell ? sellDate : buyDate
+    const note = sell ? sellNote : buyNote
+    return (
+      <>
         <div className="flex justify-between gap-3 px-3 pt-2.5 pb-2 text-xs text-ink-2">
           <span>{sell ? 'ヤフオクで売れた値段' : buyLabel}</span>
           {date && <span className="flex-shrink-0 tabular-nums">{date}時点</span>}
@@ -179,7 +160,7 @@ export default function PrizeBoard({
                   {isTop && (
                     <span
                       className="kj-anim inline-block font-maru font-black text-[10px] leading-[1.4] text-shu-ink border-[1.5px] border-shu-ink rounded px-1"
-                      style={{ transform: 'rotate(-6deg)', animation: 'kjStamp 420ms cubic-bezier(.3,1.4,.5,1) 900ms both' }}
+                      style={{ transform: 'rotate(-6deg)', animation: firstView ? 'kjStamp 420ms cubic-bezier(.3,1.4,.5,1) 900ms both' : undefined }}
                     >
                       人気1位
                     </span>
@@ -247,15 +228,15 @@ export default function PrizeBoard({
               ) : (
                 <div className="flex-1 min-w-0 flex items-center gap-2 min-h-11">{rowInner}</div>
               )}
-              {/* 注目のゲージ。売るならでは隠すだけにして、タブを戻したときに伸び直さないようにする */}
-              {hasInterest && count > 0 && (
+              {/* 注目のゲージ（買うならだけ） */}
+              {!sell && hasInterest && count > 0 && (
                 <span
                   aria-hidden="true"
-                  className="kj-anim absolute left-0 -bottom-px h-[3px] bg-shu-fill origin-left transition-opacity"
+                  className="kj-anim absolute left-0 -bottom-px h-[3px] bg-shu-fill origin-left"
                   style={{
                     width: `${Math.round((count / maxCount) * 100)}%`,
-                    opacity: sell ? 0 : 0.85,
-                    animation: `kjGrow 700ms cubic-bezier(.2,.8,.2,1) ${200 + i * 50}ms both`,
+                    opacity: 0.85,
+                    animation: firstView ? `kjGrow 700ms cubic-bezier(.2,.8,.2,1) ${200 + i * 50}ms both` : undefined,
                   }}
                 />
               )}
@@ -264,7 +245,7 @@ export default function PrizeBoard({
         })}
 
         <div className="border-t border-rule px-3 pt-2.5 pb-3 text-[11px] leading-relaxed text-ink-2">
-          {(sell ? sellNote : buyNote) && <p>{sell ? sellNote : buyNote}</p>}
+          {note && <p>{note}</p>}
           {sell ? (
             prizes.some(p => p.trend != null) && <p>▲▼＝発売直後の3日から、直近の3日までの動き</p>
           ) : (
@@ -272,9 +253,44 @@ export default function PrizeBoard({
           )}
         </div>
 
-        {/* 下の部品は両方を HTML に入れておき、選んでいない方は隠す */}
-        {buyFooter && <div hidden={sell}>{buyFooter}</div>}
-        {sellFooter && <div hidden={!sell}>{sellFooter}</div>}
+        {sell ? sellFooter : buyFooter}
+      </>
+    )
+  }
+
+  return (
+    <>
+      {tabs && (
+        <div role="tablist" aria-label="値段の見方" className="relative z-[1] flex gap-1">
+          {(['buy', 'sell'] as const).map(t => (
+            <button
+              key={t}
+              type="button"
+              role="tab"
+              id={`price-tab-${t}`}
+              aria-selected={tab === t}
+              aria-controls={`price-panel-${t}`}
+              onClick={() => select(t)}
+              className={`kj-anim flex-1 h-11 -mb-[1.5px] rounded-t-lg border-[1.5px] border-line font-maru font-black text-[15px] transition-colors ${
+                tab === t ? 'bg-white text-sumi border-b-white shadow-[inset_0_3px_0_var(--color-shu-fill)]' : 'bg-tab-off text-ink-2 hover:text-sumi'
+              }`}
+            >
+              {t === 'buy' ? '買うなら' : '売るなら'}
+            </button>
+          ))}
+        </div>
+      )}
+
+      <div className={`bg-white border-[1.5px] border-line ${tabs ? 'rounded-b-lg' : 'rounded-lg'}`}>
+        {tabs ? (
+          (['buy', 'sell'] as const).map(t => (
+            <div key={t} id={`price-panel-${t}`} role="tabpanel" aria-labelledby={`price-tab-${t}`} hidden={tab !== t}>
+              {panel(t)}
+            </div>
+          ))
+        ) : (
+          panel('buy')
+        )}
       </div>
 
       {active != null &&

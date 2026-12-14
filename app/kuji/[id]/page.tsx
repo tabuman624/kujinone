@@ -214,9 +214,12 @@ export default async function KujiDetail({
     // 再販売のくじは、発売前だけ初回販売の相場を出す（kujiData.ts の loadFirstSale）
     isReleased ? null : loadFirstSale({ id: Number(id), title: kuji.title, release_at: kuji.release_at }),
   ])
-  // 相場の説明：このくじの上の賞の頑健な変化率が出せればそれを、無ければサイト全体の集計を書く
-  const ownTrends = TOP_GRADES.flatMap(g => prizeSeries.filter(s => s.grade === g && s.trend.status === 'ok'))
-    .map(s => `${s.grade} ${s.trend.status === 'ok' ? formatPct(s.trend.trend.pct) : ''}`)
+  // 相場の説明：このくじの上の賞の頑健な変化が出せればそれを、無ければサイト全体の集計を書く。
+  // ％だけでなく、発売直後と直近の値段（中央値）も出す（12/1 より前の「¥5,500 → ¥3,850」の形に戻した、2026-12-15）
+  const ownTrends = TOP_GRADES.flatMap(g => prizeSeries.filter(s => s.grade === g))
+    .flatMap(s => (s.trend.status === 'ok' ? [{ id: s.id, grade: s.grade, ...s.trend.trend }] : []))
+  const trendFrom = ownTrends.map(t => t.from).sort()[0]
+  const trendTo = ownTrends.map(t => t.to).sort().at(-1)
   const trendById = new Map(prizeSeries.map(s => [s.id, s.trend.status === 'ok' ? s.trend.trend.pct : null]))
 
   const breadcrumbJsonLd = {
@@ -258,6 +261,9 @@ export default async function KujiDetail({
   // 既知IP（2件以上のくじを持つ作品、/ip/[slug]参照）のみシリーズページへの導線を出す。
   const ipSlug = kuji.product_id ? ipSlugFor(kuji.product_id) : null
   const ipName = ipSlug ? IP_NAMES[ipSlug] : null
+  // 前の弾との1回の値段のくらべ（12/1 の作り直しで外れていたのを戻した、2026-12-15）
+  const prevKuji = kujiData.series?.past[0] ?? null
+  const priceDiff = prevKuji ? kuji.price - prevKuji.price : 0
 
   // 発売から90日を過ぎると相場の自動更新が止まる。そのくじは「最後に取れた相場」を出す
   const daysSinceRelease = isReleased && kuji.release_at ? daysBetween(kuji.release_at, today) : null
@@ -353,7 +359,9 @@ export default async function KujiDetail({
       {prizeList.length > 0 ? (
         <section aria-labelledby="prizes-h" className="px-4 pt-5">
           <div className="flex items-baseline justify-between mb-2.5">
-            <h2 id="prizes-h" className="font-maru font-black text-xl">賞の一覧</h2>
+            {/* 発売後は見出しに「相場」を入れる。「作品名 一番くじ 相場」がいちばんクリックの多い検索で、
+                12/1 より前は「相場のまとめ」の見出しがあった（2026-12-15） */}
+            <h2 id="prizes-h" className="font-maru font-black text-xl">{isReleased ? '賞の一覧と相場' : '賞の一覧'}</h2>
             <span className="text-xs text-ink-2">全{prizeList.length}賞</span>
           </div>
           <PrizeBoard
@@ -449,6 +457,19 @@ export default async function KujiDetail({
               </Link>
               {kujiData.series && kujiData.series.past.length > 0 && (
                 <div className="px-3.5 pb-2">
+                  {prevKuji && (
+                    <p className="pb-2 text-xs leading-relaxed text-ink-2 tabular-nums">
+                      {priceDiff === 0 ? (
+                        <>前の弾（{ymLabel(prevKuji.release_at)}）と同じ、1回{kuji.price.toLocaleString()}円です。</>
+                      ) : (
+                        <>
+                          前の弾（{ymLabel(prevKuji.release_at)}）は1回{prevKuji.price.toLocaleString()}円。
+                          <br />
+                          今回は{kuji.price.toLocaleString()}円で、{Math.abs(priceDiff).toLocaleString()}円{priceDiff > 0 ? '上がりました' : '下がりました'}。
+                        </>
+                      )}
+                    </p>
+                  )}
                   {kujiData.series.past.map(k => (
                     <Link key={k.id} href={`/kuji/${k.id}`} className="flex items-center justify-between gap-3 py-2 border-t border-rule hover:text-shu-ink">
                       <span className="min-w-0">
@@ -475,15 +496,25 @@ export default async function KujiDetail({
             </div>
           )}
         </div>
-        {/* 相場の説明。スマホで1文が1行に収まる長さで書く（2026-12、オーナーの指摘） */}
+        {/* 相場の説明。スマホで1文が1行に収まる長さで書く（2026-12、オーナーの指摘）。
+            12/1 より前は文の頭にくじの名前があった（「『○○』の中古相場は…」）。1文1行のまま名前を戻すため、小見出しにした（2026-12-15） */}
         {isReleased && (
           <div className="mt-3 text-xs leading-relaxed text-ink-2 tabular-nums">
+            <h3 className="mb-1 text-[13px] font-bold text-sumi">{kuji.title}の中古相場</h3>
             <p>中古の相場は、メルカリや駿河屋で確認できます。</p>
             {priceRangeText && <p>{priceRangeText}</p>}
             {ownTrends.length > 0 ? (
               <>
-                <p>発売直後とくらべた、いまの落札相場です。</p>
-                <p>{ownTrends.join('　')}</p>
+                <p className="mt-2">発売直後と直近の、落札相場です。</p>
+                <ul>
+                  {ownTrends.map(t => (
+                    <li key={t.id}>
+                      <span className="inline-block w-[6.5em]">{t.grade}</span>
+                      ¥{Math.round(t.startMedian).toLocaleString()} → ¥{Math.round(t.endMedian).toLocaleString()}（{formatPct(t.pct)}）
+                    </li>
+                  ))}
+                </ul>
+                {trendFrom && trendTo && <p>{shortDate(trendFrom)}〜{shortDate(trendTo)}の記録をもとにしています。</p>}
               </>
             ) : (
               <p>くじのねの集計では、1週間後の相場は発売日の約9割です。</p>
