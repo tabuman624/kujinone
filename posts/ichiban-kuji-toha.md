@@ -1,7 +1,7 @@
 ---
 title: 一番くじとは？仕組み・1回の値段・ハズレの有無を解説
 date: 2026-10-24
-updated: 2026-12-01
+updated: 2026-12-14
 category: 基礎
 summary: 一番くじはハズレなしのキャラクターくじ。1回の値段は750〜900円が中心（2026年8〜12月発売98件の中央値790円）。何賞まであるか、どこで買えるか、店頭での買い方を、くじのねの登録データで解説します。
 style: talk
@@ -19,7 +19,10 @@ author: くじのね運営
 バンダイスピリッツのキャラクターくじです。
 ハズレはなく、引けば必ず何かの賞がもらえる。
 コンビニや書店、ホビーショップで買えます。
-ガチャとの違いは、くじが箱に戻らないこと。
+
+### ガチャとの違い
+
+いちばんの違いは、くじが箱に戻らないこと。
 
 <figure class="kj-fig kj-cmp--wide">
 <div class="kj-fig__title">A賞が出る確率<span class="kj-fig__sub">1回あたり</span></div>
@@ -50,6 +53,8 @@ author: くじのね運営
 <figcaption>2026年3〜10月発売の151本（賞品のデータがあるもの）。<br>F賞までには、それより少ないくじも含みます。<br>アルファベットの賞がない3本は除いています。<br>151本すべてに、ラストワン賞がありました。</figcaption>
 </figure>
 
+### 賞の種類と構成
+
 A賞が上で、下の賞ほど小さなグッズになる。
 
 <figure class="kj-fig">
@@ -77,6 +82,8 @@ A賞が上で、下の賞ほど小さなグッズになる。
 <div class="kj-ways__row"><span class="kj-ways__name">900円以上</span><span class="kj-ways__what"><b>フィギュアが中心のくじ</b>値段の高いくじなど</span></div>
 <figcaption>2026年8〜12月発売の98本。<br>いちばん多い値段は850円でした。</figcaption>
 </figure>
+
+### 当たるまで、いくらかかる？
 
 でも、A賞を狙うとなると話は別。
 
@@ -134,6 +141,8 @@ A賞が上で、下の賞ほど小さなグッズになる。
 <div class="kj-vtl__stage kj-vtl__stage--goal"><span class="kj-vtl__when">受け取る</span><span class="kj-vtl__items"><span>券をめくって、賞を伝える</span></span></div>
 </div>
 </figure>
+
+### 引く前に確かめる3つ
 
 引く前に、3つだけ見てください。
 
