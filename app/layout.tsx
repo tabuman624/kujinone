@@ -90,12 +90,20 @@ export default function RootLayout({
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@700;900&display=swap" />
         <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9006140407795306" crossOrigin="anonymous"></script>
       </head>
-      <Script src="https://www.googletagmanager.com/gtag/js?id=G-88R7X8E7B0" strategy="afterInteractive" />
+      {/* GA4 は本番のアドレス（kujinone.com）で開いたときだけ読み込む（2026-12-21）。
+          手元の確認（localhost）やプレビューの URL でも読み込んでいて、日本の Direct に短い訪問が混ざっていた。
+          イベントを送るコードはどれも window.gtag?.() なので、読み込まないときは何もしない。 */}
       <Script id="gtag-init" strategy="afterInteractive">{`
-        window.dataLayer = window.dataLayer || [];
-        function gtag(){dataLayer.push(arguments);}
-        gtag('js', new Date());
-        gtag('config', 'G-88R7X8E7B0');
+        if (location.hostname === 'kujinone.com') {
+          window.dataLayer = window.dataLayer || [];
+          window.gtag = function(){ window.dataLayer.push(arguments); };
+          window.gtag('js', new Date());
+          window.gtag('config', 'G-88R7X8E7B0');
+          var s = document.createElement('script');
+          s.async = true;
+          s.src = 'https://www.googletagmanager.com/gtag/js?id=G-88R7X8E7B0';
+          document.head.appendChild(s);
+        }
       `}</Script>
       <body className="min-h-full bg-stone-100 text-stone-800">
 
