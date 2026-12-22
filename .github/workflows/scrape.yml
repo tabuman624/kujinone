@@ -35,7 +35,9 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: python scripts/check_and_fix_images.py
 
+      # ①が失敗しても（一覧が0件など、2026-12-23 から失敗で終える）、相場の取得は続ける
       - name: ③ 景品の参考価格を取得（Yahoo Shopping＋ヤフオク落札相場）
+        if: ${{ !cancelled() }}
         env:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           YAHOO_APP_ID: ${{ secrets.YAHOO_APP_ID }}
@@ -53,3 +55,9 @@ jobs:
           curl --fail-with-body -sS --max-time 120 \
             -H "Authorization: Bearer ${CRON_SECRET}" \
             "https://kujinone.com/api/cron/revalidate-changed?scope=scrape"
+
+      # データが新しいかを確かめる（2026-12-23）。止まっているものがあれば失敗させ、GitHub からメールが届くようにする。
+      # ①〜④がどう終わっても、最後に必ず動かす（scripts/check_freshness.py）。
+      - name: ⑤ データが新しいかを確かめる
+        if: ${{ !cancelled() }}
+        run: python scripts/check_freshness.py

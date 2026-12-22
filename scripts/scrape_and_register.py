@@ -241,6 +241,12 @@ def main(dry_run=False):
     print("一番くじ情報を取得中（全月）...")
     kuji_list = scrape_list()
     print(f"\n合計 {len(kuji_list)}件取得")
+    # 一覧が0件なら、公式サイトの作りが変わって読めなくなったとみなし、失敗で終える（2026-12-23）。
+    # 以前は0件でも「成功」で終わり、止まっても気づけなかった。GitHub Actions が失敗すると、GitHub からメールが届く。
+    # ③の相場の取得と④のページの更新は、ワークフローの if: ${{ !cancelled() }} で、このあとも動く。
+    if not kuji_list:
+        print("::error::一番くじの一覧が0件でした。公式サイトのページの作りが変わった可能性があります（scrape_list）。")
+        sys.exit(1)
 
     errors = []
     prizes_updated = 0
@@ -294,6 +300,10 @@ def main(dry_run=False):
         print(f"\n⚠️  {len(errors)}件スキップ:")
         for err in errors:
             print(f"  - {err['title']}: {err['error']}")
+        # 全部のくじで失敗したときも、読み方が合わなくなったとみなして失敗で終える（2026-12-23）
+        if len(errors) == len(kuji_list):
+            print("::error::すべてのくじの取り込みに失敗しました。公式サイトのページの作りが変わった可能性があります。")
+            sys.exit(1)
 
     print("\n完了！")
 
