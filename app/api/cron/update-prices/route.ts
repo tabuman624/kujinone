@@ -3,6 +3,7 @@ import { createClient } from '@supabase/supabase-js'
 import { resaleBaseTitle } from '../../../lib/resale'
 import { todayJst, weekdayOf } from '../../../lib/jst'
 import { buildKeywords, extractItemName, isRelevant, isSingleItemListing } from '../../../lib/priceMatch'
+import { TOP_GRADES } from '../../../lib/oldKuji'
 
 // 'YYYY-MM-DD' に日数を足す（日付だけを扱うのでUTCで計算してよい）
 function addDays(date: string, days: number): string {
@@ -24,6 +25,10 @@ const POPULAR_VIEWS_WINDOW_DAYS = 14 // ⑤で「よく見られている」を�
 const POPULAR_MIN_VIEWS = 10          // ⑤の対象にする、期間内の閲覧数の下限
 const POPULAR_KUJI_COUNT = 5          // ⑤の対象にするくじの数（閲覧数の多い順）
 const POPULAR_BATCH_SIZE = 12         // ⑤の1日あたりの件数（タイムアウト対策。5くじ×約10賞なら4〜5日で一巡）
+const STALE_VIEWS_WINDOW_DAYS = 30    // ⑥で「見られている」を数える期間
+const STALE_MIN_VIEWS = 1             // ⑥の対象にする、期間内の閲覧数の下限
+const STALE_INTERVAL_DAYS = 30        // ⑥で同じ賞を取り直す間隔
+const STALE_BATCH_SIZE = 15           // ⑥の1日あたりの件数（約115くじ×約4賞÷30日。タイムアウト対策）
 const CONCURRENCY = 5           // 並列リクエスト数
 
 // ─── ユーティリティ ──────────────────────────────────────────────────────────
@@ -197,7 +202,7 @@ export async function GET(req: Request) {
   const day30Str = addDays(todayStr, -30)
   const day90Str = addDays(todayStr, -90)
 
-  const stats = { newKuji: 0, midKuji: 0, oldKuji: 0, resaleOriginal: 0, popularOld: 0, peakUpdated: 0, historyErrors: 0 }
+  const stats = { newKuji: 0, midKuji: 0, oldKuji: 0, resaleOriginal: 0, popularOld: 0, staleTop: 0, peakUpdated: 0, historyErrors: 0 }
   let firstHistoryError: string | null = null
 
   // ── ① 発売7日以内のくじ（毎日計測） ────────────────────────────────────────
@@ -380,6 +385,56 @@ export async function GET(req: Request) {
     }
   }
 
+  // ── ⑥ 発売91日以上で、直近30日に見られたくじの上位の賞（毎日・ローテーション、約1か月で一巡） ──
+  // 発売から60日を超えたくじのページは、上に「いまの相場」を出し、タイトルに相場の月を入れる（app/lib/oldKuji.ts）。
+  // 発売から90日を過ぎると①〜③の対象から外れ、相場が60日を超えて消えていくので、ここで取り直す。
+  // 全部の賞だと1日約40賞になり、タイムアウトとヤフオクへのアクセスが増えすぎるため、上位の賞（A〜C賞・ラストワン賞）に絞る。
+  // 閲覧数は⑤と同じく kuji_views_daily の差で数える。
+  const staleFrom = addDays(todayStr, -STALE_VIEWS_WINDOW_DAYS)
+  const { data: staleViewRows } = await supabase
+    .from('kuji_views_daily')
+    .select('kuji_id, view_count, recorded_at')
+    .in('recorded_at', [staleFrom, addDays(todayStr, -1)])
+  if (staleViewRows?.length) {
+    const startViews = new Map<number, number>()
+    const endViews = new Map<number, number>()
+    for (const r of staleViewRows) {
+      const target = String(r.recorded_at).slice(0, 10) === staleFrom ? startViews : endViews
+      target.set(r.kuji_id as number, r.view_count as number)
+    }
+    const viewedIds = [...endViews]
+      .filter(([id, end]) => end - (startViews.get(id) ?? end) >= STALE_MIN_VIEWS)
+      .map(([id]) => id)
+    if (viewedIds.length) {
+      const { data: staleKuji } = await supabase
+        .from('kuji')
+        .select('id, title')
+        .eq('is_active', true)
+        .lt('release_at', day90Str)
+        .in('id', viewedIds)
+      if (staleKuji?.length) {
+        const kujiTitleMap = Object.fromEntries(staleKuji.map(k => [k.id, k.title as string]))
+        const { data: stalePrizes } = await supabase
+          .from('prizes')
+          .select('id, name, grade, kuji_id, auction_price_peak')
+          .in('kuji_id', staleKuji.map(k => k.id))
+          .in('grade', TOP_GRADES)
+          .or(`auction_price_checked_at.is.null,auction_price_checked_at.lt.${addDays(todayStr, -STALE_INTERVAL_DAYS)}`)
+          .order('auction_price_checked_at', { ascending: true, nullsFirst: true })
+          .order('auction_price_updated_at', { ascending: true, nullsFirst: true })
+          .limit(STALE_BATCH_SIZE)
+
+        if (stalePrizes?.length) {
+          const result = await processBatch(stalePrizes, kujiTitleMap, todayStr, nowIso)
+          stats.staleTop = result.scanned
+          stats.peakUpdated += result.peakUpdated
+          stats.historyErrors += result.historyErrors
+          firstHistoryError ??= result.firstHistoryError
+        }
+      }
+    }
+  }
+
   if (stats.historyErrors > 0) {
     console.error(`price_historyへの書き込みが${stats.historyErrors}件失敗しました。例: ${firstHistoryError}`)
   }
@@ -394,6 +449,7 @@ export async function GET(req: Request) {
     oldKujiPrizes: stats.oldKuji,
     resaleOriginalPrizes: stats.resaleOriginal,
     popularOldPrizes: stats.popularOld,
+    staleTopPrizes: stats.staleTop,
     peakUpdated: stats.peakUpdated,
     historyErrors: stats.historyErrors,
     viewSnapshotted: viewSnapshot.snapshotted,

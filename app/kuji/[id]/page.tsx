@@ -7,14 +7,16 @@ import KujiViewTracker from './KujiViewTracker'
 import KujiHero from './KujiHero'
 import PrizeBoard, { type BoardPrize } from './PrizeBoard'
 import BeforeDraw from './BeforeDraw'
-import { loadPrizeSeries } from './prizeSeries'
+import { loadPrizeSeries, type PrizeSeries } from './prizeSeries'
 import { loadKujiData, loadFirstSale, daysBetween, isPartialLineup, ymLabel, MARKET_TRACKING_DAYS } from './kujiData'
 import AffiliateAnchor from '../../components/AffiliateAnchor'
 import BuybackLink from '../../components/BuybackLink'
+import GradeTag from '../../components/GradeTag'
+import { OLD_KUJI_DAYS, TOP_GRADES } from '../../lib/oldKuji'
 import { buildTitleKeyword, buildMercariPrizeKeyword } from '../../lib/searchKeyword'
 import { mercariSearchUrl, mercariSoldUrl } from '../../lib/affiliate'
 import { ipSlugFor, IP_NAMES } from '../../lib/ipGroups'
-import { freshValue, freshAuctionValue, lastDatedValue, lowerFreshValue } from '../../lib/priceFreshness'
+import { freshValue, freshAuctionValue, lastDatedValue, lowerFreshValue, daysSince, type PriceSource } from '../../lib/priceFreshness'
 import { formatPct } from '../../lib/priceTrend'
 import { jaFullDate, jaMonthDay, shortDate, todayJst } from '../../lib/jst'
 import { INDEXED_STORE_SLUGS, storeSlugForName } from '../../lib/storeGroups'
@@ -91,8 +93,63 @@ const RELATED_POSTS_UPCOMING = [
 // 相場のまとめで「集計中」と出す期間（発売日から何日目まで）。update-prices の①（発売7日以内は毎日）に合わせる
 const PENDING_MARKET_DAYS = 7
 
-// 説明文の「上の賞の相場の動き」に使う賞
-const TOP_GRADES = ['A賞', 'B賞', 'C賞', 'ラストワン賞']
+// ── 発売から60日を超えたくじ（app/lib/oldKuji.ts。2026-12、オーナーと決めた） ──
+// ページの上に「いまの相場」を出し、タイトルに相場の月、説明文にそのくじの数字を入れる。
+// 相場はヤフオクの落札（売れた値段）。11/28 に、古いくじの相場は落札の価格にすると決めた。
+
+// 「いま」と言える古さ（priceFreshness.ts の60日と同じ）
+const NOW_STALE_DAYS = 60
+
+type NowRow = { id: number; grade: string; name: string; start: number | null; value: number; pct: number | null; date: string }
+
+// 「いまの相場」の行。上位の賞を A・B・C・ラストワンの順に、発売直後→直近の落札相場（robustTrend の中央値）で出す。
+// 発売直後の記録が無い賞（price_history は 9/6 から）は、いまの落札相場だけを出す。60日より古い値は出さない。
+// タイトル・説明文（generateMetadata）とページで同じ行を使う。
+function buildNowRows(prizes: ({ id: number; grade: string; name: string } & PriceSource)[], series: PrizeSeries[]): NowRow[] {
+  const trendById = new Map(series.map(s => [s.id, s.trend]))
+  return TOP_GRADES.flatMap(g => prizes.filter(p => p.grade === g)).flatMap((p): NowRow[] => {
+    const t = trendById.get(p.id)
+    if (t?.status === 'ok' && daysSince(t.trend.to) <= NOW_STALE_DAYS) {
+      return [{ id: p.id, grade: p.grade, name: p.name, start: Math.round(t.trend.startMedian), value: Math.round(t.trend.endMedian), pct: t.trend.pct, date: t.trend.to }]
+    }
+    const fa = freshAuctionValue(p)
+    return fa ? [{ id: p.id, grade: p.grade, name: p.name, start: null, value: fa.value, pct: null, date: fa.updatedAt.slice(0, 10) }] : []
+  })
+}
+
+// 古いくじのタイトル。相場の月は、出している値のいちばん新しい日の月（今月とは限らない。古い値に今月と書かない）
+function buildOldKujiTitle(kujiTitle: string, latest: string): string {
+  const y = latest.slice(0, 4)
+  const m = Number(latest.slice(5, 7))
+  return fitTitle(
+    kujiTitle,
+    [`｜相場（${y}年${m}月）・ラインナップ`, `｜相場（${m}月）・ラインナップ`, `｜相場（${y}年${m}月）`, `｜相場（${m}月）`, '｜相場'],
+    kujiTitle,
+  )
+}
+
+// 古いくじの説明文。ページの「いまの相場」と同じ数字（発売直後→直近の変化があればそれを、無ければラストワン賞の相場も）
+function buildOldKujiDescription(kuji: { title: string; release_at: string | null }, rows: NowRow[]): string {
+  const main = rows.find(r => r.pct != null) ?? rows[0]
+  const released = kuji.release_at ? `${ymLabel(kuji.release_at)}発売` : ''
+  const head = `${released}『${kuji.title}』の${main.grade}の落札相場は約${main.value.toLocaleString()}円（${jaMonthDay(main.date)}時点）。`
+  let move = ''
+  if (main.start != null && main.pct != null) {
+    move = main.pct === 0
+      ? `発売直後の約${main.start.toLocaleString()}円と同じくらいです。`
+      : `発売直後の約${main.start.toLocaleString()}円から${Math.abs(main.pct)}%${main.pct > 0 ? '上がりました' : '下がりました'}。`
+  } else {
+    const lastOne = rows.find(r => r.grade === 'ラストワン賞' && r !== main)
+    if (lastOne) move = `ラストワン賞は約${lastOne.value.toLocaleString()}円です。`
+  }
+  return `${head}${move}全賞品の相場と、発売当時のラインナップを掲載しています。`
+}
+
+// ▲▼の書き方（PrizeBoard の formatTrend と同じ。あちらはクライアントの部品なので、ここでは書き直す）
+function formatArrow(pct: number): string {
+  if (pct === 0) return '±0%'
+  return pct > 0 ? `▲${pct}%` : `▼${Math.abs(pct)}%`
+}
 
 // 一番くじONLINEで売られるくじだけに出す、オンライン記事への導線。
 // オンライン系の検索でラストワン記事が代わりに出ていて、オンライン記事は3か月表示0だったため（2026-11）。
@@ -147,7 +204,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
     supabase.from('kuji').select('title, price, release_at, banner_url, image_url, available_stores').eq('id', id).single(),
     supabase
       .from('prizes')
-      .select('grade, name, total, market_price, market_price_updated_at, auction_price_min, auction_price_updated_at')
+      .select('id, grade, name, total, market_price, market_price_updated_at, auction_price_min, auction_price_updated_at')
       .eq('kuji_id', id)
       .order('sort_order', { ascending: true }),
   ])
@@ -155,11 +212,21 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const noPrizes = !prizesError && prizeRows != null && prizeRows.length === 0
   const ogImage = kuji.banner_url || kuji.image_url || '/logo.png'
   // 発売済みかどうかはページ本体と同じ判定（日本時間の日付）にする。発売日の0時台に revalidate-changed が切り替える
-  const isReleased = !!kuji.release_at && kuji.release_at <= todayJst()
+  const today = todayJst()
+  const isReleased = !!kuji.release_at && kuji.release_at <= today
+  // 発売から60日を超えたくじは、上位の賞の落札相場が取れていれば、タイトルに相場の月、説明文にその数字を入れる
+  let nowRows: NowRow[] = []
+  if (isReleased && kuji.release_at && daysBetween(kuji.release_at, today) > OLD_KUJI_DAYS && prizeRows?.length) {
+    const tops = prizeRows.filter(p => TOP_GRADES.includes(p.grade))
+    nowRows = buildNowRows(tops, await loadPrizeSeries(tops, true, kuji.release_at))
+  }
+  const nowLatest = nowRows.map(r => r.date).sort().at(-1)
   const title = !isReleased && kuji.release_at
     ? buildUpcomingTitle(kuji.title, kuji.release_at, !noPrizes)
-    : buildKujiTitle(kuji.title)
-  const description = buildDescription(kuji, prizeRows ?? [], isReleased)
+    : nowLatest
+      ? buildOldKujiTitle(kuji.title, nowLatest)
+      : buildKujiTitle(kuji.title)
+  const description = nowLatest ? buildOldKujiDescription(kuji, nowRows) : buildDescription(kuji, prizeRows ?? [], isReleased)
   // 賞品が0件の発売前のくじは、検索に出す（2026-11-15、AdSense不承認のあと判断）。
   // ミセスやハリー・ポッターのような大型くじは、ラインナップの発表前から作品名と発売日で検索されるため。
   // 発売済みなのに賞品が0件のページは、データの取りこぼしで中身が埋まる見込みがないので、検索に出さない。
@@ -189,7 +256,9 @@ function latestDate(values: ({ updatedAt: string } | null | undefined)[]): strin
 // くじページ（2026-12 の作り直し。キャンバス「くじページの新しい形」の案3）。
 // 上から：墨色の帯（KujiHero）→ 賞の一覧（PrizeBoard。相場・売る・注目をまとめた）→ 引く前に（BeforeDraw）
 // → このくじについて（買える店・公式・シリーズ・相場の説明）→ 引いた賞を売る → X → 関連コラム。
-// タイトル・説明文・見出し（h1）の文字は今までと同じ（Search Console で測っている D・E を崩さないため）。
+// 発売から60日を超えたくじ（app/lib/oldKuji.ts、2026-12）は、帯の下に「いまの相場」（＋シリーズの最新弾）を出し、
+// 「引く前に」を「このくじについて」の下へ移す。タイトルに相場の月、説明文にそのくじの落札相場を入れる。
+// それ以外のくじのタイトル・説明文・見出し（h1）の文字は今までと同じ。
 // 確率の記事へのリンク（BeforeDraw）も 11/15 から測っているので残す。
 export default async function KujiDetail({
   params,
@@ -266,8 +335,15 @@ export default async function KujiDetail({
   const priceDiff = prevKuji ? kuji.price - prevKuji.price : 0
 
   // 発売から90日を過ぎると相場の自動更新が止まる。そのくじは「最後に取れた相場」を出す
+  // （上位の賞だけは、見られているくじなら月に1回ほど取り直す。update-prices の⑥）
   const daysSinceRelease = isReleased && kuji.release_at ? daysBetween(kuji.release_at, today) : null
   const trackingEnded = daysSinceRelease != null && daysSinceRelease > MARKET_TRACKING_DAYS
+  // 発売から60日を超えたくじ：上に「いまの相場」を出し、「引く前に」は下へ、シリーズの最新弾は上へ（app/lib/oldKuji.ts）
+  const isOld = daysSinceRelease != null && daysSinceRelease > OLD_KUJI_DAYS
+  const nowRows = isOld ? buildNowRows(prizeList, prizeSeries) : []
+  const nowLatest = nowRows.map(r => r.date).sort().at(-1)
+  const showNow = nowRows.length > 0
+  const latestKuji = kujiData.series?.latest ?? null
 
   // ── 賞の一覧 ──
   const firstSaleByGrade = new Map((firstSale?.prizes ?? []).map(p => [p.grade, p]))
@@ -345,6 +421,31 @@ export default async function KujiDetail({
   const total = kuji.total_count && kuji.total_count > 0 ? kuji.total_count : null
   const lastOne = prizeList.find(p => p.grade === 'ラストワン賞')
   const lastUpdated = pageLastUpdated(kuji.updated_at, prizeList as EvPrize[])
+  // 発売から60日を超えたくじは、店で引く人向けの「引く前に」を「このくじについて」の下へ移す（HTML には残す）
+  const beforeDraw = total ? (
+    <BeforeDraw
+      kujiId={Number(id)}
+      price={kuji.price}
+      totalCount={total}
+      assumed={kuji.total_count_source !== 'measured'}
+      hasLastOne={!!lastOne}
+      lastOneMarket={lastOne && isReleased ? lowerFreshValue(lastOne) : null}
+    />
+  ) : null
+  const hasNowTrend = nowRows.some(r => r.pct != null)
+  // シリーズの最新弾（古いくじでは「いまの相場」の下、それ以外は「このくじについて」の中）
+  const latestKujiLink = latestKuji ? (
+    <Link href={`/kuji/${latestKuji.id}`} className="flex items-center justify-between gap-3 mx-3.5 py-2 border-t border-rule hover:text-shu-ink">
+      <span className="min-w-0">
+        <span className="block text-[11px] font-bold text-shu-ink">このシリーズの最新弾</span>
+        <span className="block text-xs font-bold truncate">{latestKuji.title}</span>
+        <span className="block text-[11px] text-ink-2 tabular-nums">
+          {latestKuji.release_at ? `${ymLabel(latestKuji.release_at)}${latestKuji.release_at > today ? '発売予定' : '発売'}` : '発売日未定'}・1回{latestKuji.price.toLocaleString()}円
+        </span>
+      </span>
+      <span aria-hidden="true" className="text-shu-ink text-sm">→</span>
+    </Link>
+  ) : null
 
   return (
     <main className="kj-text bg-ground pb-10">
@@ -355,6 +456,51 @@ export default async function KujiDetail({
       <KujiViewTracker kujiId={Number(id)} />
 
       <KujiHero kuji={kuji} stores={availableStores} isReleased={isReleased} today={today} />
+
+      {/* 発売から60日を超えたくじの「いまの相場」（2026-12）。上位の賞の、発売直後→直近の落札相場 */}
+      {showNow && (
+        <section aria-labelledby="now-h" className="px-4 pt-5">
+          <div className="flex items-baseline justify-between mb-2.5">
+            <h2 id="now-h" className="font-maru font-black text-xl">いまの相場</h2>
+            {nowLatest && <span className="text-xs text-ink-2 tabular-nums">{shortDate(nowLatest)}時点</span>}
+          </div>
+          <div className="bg-white border-[1.5px] border-line rounded-lg">
+            <div className="flex justify-between gap-3 px-3 pt-2.5 pb-2 text-xs text-ink-2">
+              <span>ヤフオクで売れた値段</span>
+              {hasNowTrend && <span className="flex-shrink-0">発売直後 → 直近</span>}
+            </div>
+            {nowRows.map(r => (
+              <div key={r.id} className="flex items-center gap-2.5 px-3 py-2 border-t border-rule">
+                <span className="flex-1 min-w-0">
+                  <GradeTag grade={r.grade} />
+                  <span className="block mt-[3px] text-[13.5px] font-bold leading-snug truncate">{r.name}</span>
+                </span>
+                <span className="flex-shrink-0 text-right whitespace-nowrap tabular-nums">
+                  {r.start != null ? (
+                    <span className="text-[11px] text-ink-2 mr-1">¥{r.start.toLocaleString()} →</span>
+                  ) : (
+                    <span className="text-[10px] text-ink-2 mr-px">約</span>
+                  )}
+                  <span className="font-maru font-black text-base">¥{r.value.toLocaleString()}</span>
+                </span>
+                {hasNowTrend && (
+                  <span
+                    className="flex-shrink-0 w-11 text-right text-[11px] font-bold tabular-nums"
+                    style={{ color: r.pct == null ? undefined : r.pct > 0 ? 'var(--color-shu-ink)' : r.pct < 0 ? 'var(--color-down)' : 'var(--color-ink-2)' }}
+                  >
+                    {r.pct != null ? formatArrow(r.pct) : ''}
+                  </span>
+                )}
+              </div>
+            ))}
+            <div className="border-t border-rule px-3 pt-2.5 pb-3 text-[11px] leading-relaxed text-ink-2">
+              {hasNowTrend && <p>発売直後と直近は、それぞれ3回分の記録の中央値です。</p>}
+              <p>ほかの賞は、下の一覧の「売るなら」にあります。</p>
+            </div>
+            {latestKujiLink && <div className="pb-1">{latestKujiLink}</div>}
+          </div>
+        </section>
+      )}
 
       {prizeList.length > 0 ? (
         <section aria-labelledby="prizes-h" className="px-4 pt-5">
@@ -399,16 +545,7 @@ export default async function KujiDetail({
         )
       )}
 
-      {total && (
-        <BeforeDraw
-          kujiId={Number(id)}
-          price={kuji.price}
-          totalCount={total}
-          assumed={kuji.total_count_source !== 'measured'}
-          hasLastOne={!!lastOne}
-          lastOneMarket={lastOne && isReleased ? lowerFreshValue(lastOne) : null}
-        />
-      )}
+      {!isOld && beforeDraw}
 
       <section aria-labelledby="about-h" className="px-4 pt-6">
         <h2 id="about-h" className="font-maru font-black text-xl mb-2.5">このくじについて</h2>
@@ -481,18 +618,7 @@ export default async function KujiDetail({
                   ))}
                 </div>
               )}
-              {kujiData.series?.latest && (
-                <Link href={`/kuji/${kujiData.series.latest.id}`} className="flex items-center justify-between gap-3 mx-3.5 py-2 border-t border-rule hover:text-shu-ink">
-                  <span className="min-w-0">
-                    <span className="block text-[11px] font-bold text-shu-ink">このシリーズの最新弾</span>
-                    <span className="block text-xs font-bold truncate">{kujiData.series.latest.title}</span>
-                    <span className="block text-[11px] text-ink-2 tabular-nums">
-                      {kujiData.series.latest.release_at ? `${ymLabel(kujiData.series.latest.release_at)}${kujiData.series.latest.release_at > today ? '発売予定' : '発売'}` : '発売日未定'}・1回{kujiData.series.latest.price.toLocaleString()}円
-                    </span>
-                  </span>
-                  <span aria-hidden="true" className="text-shu-ink text-sm">→</span>
-                </Link>
-              )}
+              {!showNow && latestKujiLink}
             </div>
           )}
         </div>
@@ -503,7 +629,8 @@ export default async function KujiDetail({
             <h3 className="mb-1 text-[13px] font-bold text-sumi">{kuji.title}の中古相場</h3>
             <p>中古の相場は、メルカリや駿河屋で確認できます。</p>
             {priceRangeText && <p>{priceRangeText}</p>}
-            {ownTrends.length > 0 ? (
+            {/* 古いくじは、上の「いまの相場」に同じ数字があるので出さない */}
+            {showNow ? null : ownTrends.length > 0 ? (
               <>
                 <p className="mt-2">発売直後と直近の、落札相場です。</p>
                 <ul>
@@ -519,10 +646,17 @@ export default async function KujiDetail({
             ) : (
               <p>くじのねの集計では、1週間後の相場は発売日の約9割です。</p>
             )}
-            {trackingEnded && <p>相場の自動の更新は、発売から{MARKET_TRACKING_DAYS}日までです。</p>}
+            {trackingEnded && (
+              <>
+                <p>{MARKET_TRACKING_DAYS}日を過ぎたくじは、上位の賞だけを取り直します。</p>
+                <p>取り直すのは、月に1回ほどです。</p>
+              </>
+            )}
           </div>
         )}
       </section>
+
+      {isOld && beforeDraw}
 
       {isReleased && (
         <section aria-labelledby="sell-h" className="px-4 pt-6">
