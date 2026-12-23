@@ -4,6 +4,7 @@ import { todayJst } from '../../../lib/jst'
 import { supabase } from '../../../lib/supabase'
 import { IP_NAMES, ipSlugFor } from '../../../lib/ipGroups'
 import { STORE_NAMES } from '../../../lib/storeGroups'
+import { submitIndexNow } from '../../../lib/indexNow'
 
 // データが変わったくじページと、日付依存の一覧ページを再生成対象にする（毎日 0:00〜0:59 JST、vercel.json）。
 // もう1つの呼び出し元は GitHub Actions のスクレイピングの最後（?scope=scrape、下の SCRAPE_* を参照）。
@@ -116,12 +117,22 @@ export async function GET(req: Request) {
   for (const slug of ipSlugs) revalidatePath(`/ip/${slug}`)
   for (const p of listPaths) revalidatePath(p)
 
+  // 増えた・変わったくじと作品のページを、IndexNow（Bing など）に知らせる（2026-12-24、app/lib/indexNow.ts）。
+  // サイトマップや毎日決まって作り直す一覧（DAILY_PATHS）は送らない。発売予定の一覧は、くじが変わった日だけ送る
+  const indexNow = await submitIndexNow([
+    ...[...kujiIds].sort((a, b) => a - b).map(id => `/kuji/${id}`),
+    ...[...ipSlugs].sort().map(slug => `/ip/${slug}`),
+    ...(kujiIds.size > 0 ? ['/schedule'] : []),
+  ])
+  if (indexNow.error) console.error('revalidate-changed: IndexNow failed:', indexNow.error)
+
   const result = {
     scope: scrapeScope ? 'scrape' : 'daily',
     since,
     kuji: [...kujiIds].sort((a, b) => a - b),
     ip: [...ipSlugs].sort(),
     paths: listPaths,
+    indexNow,
   }
   console.log('revalidate-changed:', JSON.stringify(result))
   return NextResponse.json(result)

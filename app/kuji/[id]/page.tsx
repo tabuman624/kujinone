@@ -469,8 +469,14 @@ export default async function KujiDetail({
               <span>ヤフオクで売れた値段</span>
               {hasNowTrend && <span className="flex-shrink-0">発売直後 → 直近</span>}
             </div>
+            {/* 行を押すと、その賞をメルカリで探す（下の賞の一覧と同じ。ボタンの名前は「いまの相場_」で分けて数える、2026-12-24） */}
             {nowRows.map(r => (
-              <div key={r.id} className="flex items-center gap-2.5 px-3 py-2 border-t border-rule">
+              <AffiliateAnchor
+                key={r.id}
+                href={mercariSearchUrl(buildMercariPrizeKeyword(kuji.title, r.grade, r.name))}
+                eventLabel={`いまの相場_賞_メルカリ_${kuji.title}`}
+                className="flex items-center gap-2.5 min-h-[52px] px-3 py-2 border-t border-rule text-sumi"
+              >
                 <span className="flex-1 min-w-0">
                   <GradeTag grade={r.grade} />
                   <span className="block mt-[3px] text-[13.5px] font-bold leading-snug truncate">{r.name}</span>
@@ -491,9 +497,11 @@ export default async function KujiDetail({
                     {r.pct != null ? formatArrow(r.pct) : ''}
                   </span>
                 )}
-              </div>
+                <span aria-hidden="true" className="flex-shrink-0 text-[11px] text-shu-ink">↗</span>
+              </AffiliateAnchor>
             ))}
             <div className="border-t border-rule px-3 pt-2.5 pb-3 text-[11px] leading-relaxed text-ink-2">
+              <p>賞を押すとメルカリで探せます【PR】</p>
               {hasNowTrend && <p>発売直後と直近は、それぞれ3回分の記録の中央値です。</p>}
               <p>ほかの賞は、下の一覧の「売るなら」にあります。</p>
             </div>

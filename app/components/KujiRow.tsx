@@ -5,14 +5,17 @@ import { jaFullDate, weekdayLabel } from '../lib/jst'
 // 作品ページ（/ip/[slug]）と取扱店ページ（/store/[slug]）のくじの行。
 // 発売日は年から書く（「作品名 一番くじ 2026」のように年を入れた検索が多いため、2026-11-15）。
 // 発売済みかどうかはくじページと同じ判定（発売日の0時から発売済み）で、呼び出し側が決める。
+// topPrice を渡すと、上位の賞の今の落札相場を1行足す（作品ページの「歴代」だけ、2026-12-24）。
 export default function KujiRow({
   kuji,
   isReleased,
   index,
+  topPrice,
 }: {
   kuji: { id: number; title: string; price: number; release_at: string | null; image_url: string | null }
   isReleased: boolean
   index: number
+  topPrice?: { grade: string; value: number } | null
 }) {
   const date = kuji.release_at
     ? isReleased
@@ -40,6 +43,11 @@ export default function KujiRow({
         </span>
         <p className="text-sm font-bold text-stone-800 mt-0.5 truncate">{kuji.title}</p>
         <p className="text-xs text-stone-500">{kuji.price}円/回</p>
+        {topPrice && (
+          <p className="text-xs text-stone-700 mt-0.5" style={{ fontVariantNumeric: 'tabular-nums' }}>
+            {topPrice.grade}の相場 <span className="font-bold">約¥{topPrice.value.toLocaleString()}</span>
+          </p>
+        )}
       </div>
       <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4 text-stone-400 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />

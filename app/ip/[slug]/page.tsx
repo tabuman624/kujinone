@@ -7,6 +7,12 @@ import IpPrizeRankings from './IpPrizeRankings'
 import { OG_BASE, OG_IMAGE } from '../../lib/siteMeta'
 import { jaFullDate, todayJst } from '../../lib/jst'
 import KujiRow from '../../components/KujiRow'
+import { supabase } from '../../lib/supabase'
+import { freshAuctionValue } from '../../lib/priceFreshness'
+import { TOP_GRADES } from '../../lib/oldKuji'
+
+// 「歴代」の各くじに出す相場の賞。A賞が無い・取れていないときは、ラストワン賞→B賞→C賞の順に探す（2026-12-24）
+const TOP_PRICE_ORDER = ['A賞', 'ラストワン賞', 'B賞', 'C賞']
 
 // revalidateを1日にしている理由は app/api/cron/revalidate-changed/route.ts を参照。
 // データ変化があったページはそのcronが個別に更新する。
@@ -70,6 +76,27 @@ export default async function IpDetailPage({
   // 発売日の当日からは発売済み（くじページと同じ判定。発売日の0時台に revalidate-changed が更新する）
   const nextUpcoming = [...kujiList].reverse().find(k => k.release_at != null && k.release_at > today)
 
+  // 「歴代」の各くじに、上位の賞の今の落札相場を1つ出す（2026-12-24）。
+  // 歴代から前のくじを見に来る人が、どのくじに今いくらの値打ちがあるかを一覧でくらべられるようにする。
+  // 値はくじページの「売るなら」「いまの相場」と同じヤフオクの落札（freshAuctionValue、60日以内）。
+  // 発売から90日を過ぎたくじも、見られていれば上位の賞を月に1回取り直している（update-prices の⑥）。
+  const releasedIds = kujiList.filter(k => k.release_at != null && k.release_at <= today).map(k => k.id)
+  const topPriceByKuji = new Map<number, { grade: string; value: number }>()
+  if (releasedIds.length > 0) {
+    const { data: topPrizes } = await supabase
+      .from('prizes')
+      .select('kuji_id, grade, market_price, market_price_updated_at, auction_price_min, auction_price_updated_at')
+      .in('kuji_id', releasedIds)
+      .in('grade', TOP_GRADES)
+    for (const grade of TOP_PRICE_ORDER) {
+      for (const p of (topPrizes ?? []).filter(p => p.grade === grade)) {
+        if (topPriceByKuji.has(p.kuji_id)) continue
+        const fa = freshAuctionValue(p)
+        if (fa) topPriceByKuji.set(p.kuji_id, { grade, value: fa.value })
+      }
+    }
+  }
+
   const breadcrumbJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
@@ -117,8 +144,17 @@ export default async function IpDetailPage({
       <IpStats kujiList={kujiList} />
 
       <div className="px-5 py-6 space-y-3">
+        {topPriceByKuji.size > 0 && (
+          <p className="text-xs text-stone-500">相場＝ヤフオクで売れた値段（直近60日に取れたもの）</p>
+        )}
         {kujiList.map((kuji, i) => (
-          <KujiRow key={kuji.id} kuji={kuji} isReleased={kuji.release_at != null && kuji.release_at <= today} index={i} />
+          <KujiRow
+            key={kuji.id}
+            kuji={kuji}
+            isReleased={kuji.release_at != null && kuji.release_at <= today}
+            index={i}
+            topPrice={topPriceByKuji.get(kuji.id) ?? null}
+          />
         ))}
       </div>
 
