@@ -30,6 +30,8 @@ const STALE_MIN_VIEWS = 1             // ⑥の対象にする、期間内の閲
 const STALE_INTERVAL_DAYS = 30        // ⑥で同じ賞を取り直す間隔
 const STALE_BATCH_SIZE = 15           // ⑥の1日あたりの件数（約115くじ×約4賞÷30日。タイムアウト対策）
 const CONCURRENCY = 5           // 並列リクエスト数
+const YAHOO_TIMEOUT_MS = 10_000  // 計算ページの取り直し（app/api/market-price）と同じ
+const YAHOO_STOP_AFTER_ERRORS = 10 // 取りに行けない（HTTPのエラー・時間切れなど）が続いたら、その夜はヤフオクに行くのをやめる
 
 // ─── ユーティリティ ──────────────────────────────────────────────────────────
 
@@ -41,7 +43,39 @@ function calcMedian(values: number[]): number {
     : sorted[mid]
 }
 
-async function fetchAuctionMedian(keyword: string, target: { grade: string; itemName: string }): Promise<number | null> {
+// ヤフオクへのアクセスの結果を、その夜の分だけ数える（2026-12-27）。
+// 12/22 から毎晩の取得の多くが取れなくなったが、理由を残していなかったので、弾かれたのか、時間切れか、
+// 合う出品が無かったのかを区別できなかった。結果の JSON とログに出す。
+type YahooRun = {
+  requests: number
+  ok: number
+  noMatch: number
+  errors: Record<string, number>
+  consecutiveErrors: number
+  stopped: boolean
+  skipped: number
+}
+
+function newYahooRun(): YahooRun {
+  return { requests: 0, ok: 0, noMatch: 0, errors: {}, consecutiveErrors: 0, stopped: false, skipped: 0 }
+}
+
+// ok＝値が取れた、no_match＝ページは返ったが合う出品が無かった、error＝取りに行けなかった（理由つき）
+type AuctionResult = { kind: 'ok'; price: number } | { kind: 'no_match' } | { kind: 'error'; reason: string }
+
+function recordError(run: YahooRun, reason: string): AuctionResult {
+  run.errors[reason] = (run.errors[reason] ?? 0) + 1
+  run.consecutiveErrors++
+  if (run.consecutiveErrors >= YAHOO_STOP_AFTER_ERRORS) run.stopped = true
+  return { kind: 'error', reason }
+}
+
+async function fetchAuctionMedian(keyword: string, target: { grade: string; itemName: string }, run: YahooRun): Promise<AuctionResult> {
+  if (run.stopped) {
+    run.skipped++
+    return { kind: 'error', reason: 'skipped' }
+  }
+  run.requests++
   try {
     const params = new URLSearchParams({ p: keyword, n: '20', s1: 'end', o1: 'd' })
     const res = await fetch(
@@ -52,16 +86,18 @@ async function fetchAuctionMedian(keyword: string, target: { grade: string; item
           'Accept-Language': 'ja,en-US;q=0.9,en;q=0.8',
           'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8',
         },
-        signal: AbortSignal.timeout(8000),
+        signal: AbortSignal.timeout(YAHOO_TIMEOUT_MS),
       }
     )
-    if (!res.ok) return null
+    if (!res.ok) return recordError(run, `http_${res.status}`)
     const html = await res.text()
     const nextDataMatch = html.match(/<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/)
-    if (!nextDataMatch) return null
+    // 検索結果のページの形ではない（混雑時の案内や確認のページなど）
+    if (!nextDataMatch) return recordError(run, 'no_next_data')
     const nextData = JSON.parse(nextDataMatch[1])
     const items: Array<{ price?: number; title?: string }> =
       nextData?.props?.pageProps?.initialState?.search?.items?.listing?.items ?? []
+    run.consecutiveErrors = 0
     const prices: number[] = []
     for (const item of items) {
       const title = item.title ?? ''
@@ -69,34 +105,49 @@ async function fetchAuctionMedian(keyword: string, target: { grade: string; item
         prices.push(item.price)
       }
     }
-    return prices.length > 0 ? calcMedian(prices) : null
-  } catch {
-    return null
+    if (prices.length === 0) {
+      run.noMatch++
+      return { kind: 'no_match' }
+    }
+    run.ok++
+    return { kind: 'ok', price: calcMedian(prices) }
+  } catch (e) {
+    const name = e instanceof Error ? e.name : ''
+    return recordError(run, name === 'TimeoutError' || name === 'AbortError' ? 'timeout' : 'exception')
   }
 }
 
 // ─── 1景品を処理（価格取得→DB更新→履歴記録） ────────────────────────────────
 
-type ProcessResult = { status: 'updated_peak' | 'recorded' | 'no_data'; historyError: string | null }
+type ProcessResult = { status: 'updated_peak' | 'recorded' | 'no_data' | 'fetch_error'; historyError: string | null }
 
 async function processPrize(
   prize: { id: number; name: string; grade: string; kuji_id: number; auction_price_peak: number | null },
   kujiTitleMap: Record<number, string>,
   todayStr: string,
   nowIso: string,
+  run: YahooRun,
 ): Promise<ProcessResult> {
   const kujiTitle = kujiTitleMap[prize.kuji_id] ?? ''
   const keywords = buildKeywords(prize.name, kujiTitle, prize.grade)
   const target = { grade: prize.grade ?? '', itemName: extractItemName(prize.name) }
 
   let currentPrice: number | null = null
+  let fetchFailed = false
   for (const kw of keywords) {
-    const price = await fetchAuctionMedian(kw, target)
-    if (price !== null) { currentPrice = price; break }
+    const result = await fetchAuctionMedian(kw, target, run)
+    if (result.kind === 'ok') { currentPrice = result.price; break }
+    if (result.kind === 'error') fetchFailed = true
   }
 
-  // 取れなかったときも「試した時刻」だけは書く。書かないと、取れない賞がいつまでも一番古いままで、
-  // ②〜⑤の取り直しの枠を毎日使ってしまう（順番は auction_price_checked_at の古い順）。
+  // 取りに行けなかった（HTTPのエラー・時間切れなど）ときは、何も書かない（2026-12-27）。
+  // 「試した時刻」を書くと、次に取り直すのが後回しになる（⑥なら30日後）。書かなければ、次の夜も先頭で試す。
+  if (currentPrice === null && fetchFailed) {
+    return { status: 'fetch_error', historyError: null }
+  }
+
+  // 合う出品が無かったときは「試した時刻」だけを書く。書かないと、取れない賞がいつまでも一番古いままで、
+  // ②〜⑥の取り直しの枠を毎日使ってしまう（順番は auction_price_checked_at の古い順）。
   if (currentPrice === null) {
     await supabase.from('prizes').update({ auction_price_checked_at: nowIso }).eq('id', prize.id)
     return { status: 'no_data', historyError: null }
@@ -138,6 +189,7 @@ async function processBatch(
   kujiTitleMap: Record<number, string>,
   todayStr: string,
   nowIso: string,
+  run: YahooRun,
 ): Promise<{ scanned: number; peakUpdated: number; historyErrors: number; firstHistoryError: string | null }> {
   let peakUpdated = 0
   let historyErrors = 0
@@ -145,7 +197,7 @@ async function processBatch(
   for (let i = 0; i < prizes.length; i += CONCURRENCY) {
     const chunk = prizes.slice(i, i + CONCURRENCY)
     const results = await Promise.allSettled(
-      chunk.map(p => processPrize(p, kujiTitleMap, todayStr, nowIso))
+      chunk.map(p => processPrize(p, kujiTitleMap, todayStr, nowIso, run))
     )
     for (const r of results) {
       if (r.status !== 'fulfilled') continue
@@ -204,6 +256,7 @@ export async function GET(req: Request) {
 
   const stats = { newKuji: 0, midKuji: 0, oldKuji: 0, resaleOriginal: 0, popularOld: 0, staleTop: 0, peakUpdated: 0, historyErrors: 0 }
   let firstHistoryError: string | null = null
+  const yahoo = newYahooRun()
 
   // ── ① 発売7日以内のくじ（毎日計測） ────────────────────────────────────────
   // 上限(.lte)が無いと未発売の全くじ(数ヶ月先まで)が対象になってしまい、発売前の
@@ -224,7 +277,7 @@ export async function GET(req: Request) {
       .in('kuji_id', newKujiList.map(k => k.id))
 
     if (newPrizes?.length) {
-      const result = await processBatch(newPrizes, kujiTitleMap, todayStr, nowIso)
+      const result = await processBatch(newPrizes, kujiTitleMap, todayStr, nowIso, yahoo)
       stats.newKuji = result.scanned
       stats.peakUpdated += result.peakUpdated
       stats.historyErrors += result.historyErrors
@@ -254,7 +307,7 @@ export async function GET(req: Request) {
       .limit(MID_KUJI_BATCH_SIZE)
 
     if (midPrizes?.length) {
-      const result = await processBatch(midPrizes, kujiTitleMap, todayStr, nowIso)
+      const result = await processBatch(midPrizes, kujiTitleMap, todayStr, nowIso, yahoo)
       stats.midKuji = result.scanned
       stats.peakUpdated += result.peakUpdated
       stats.historyErrors += result.historyErrors
@@ -283,7 +336,7 @@ export async function GET(req: Request) {
         .limit(OLD_KUJI_BATCH_SIZE)
 
       if (oldPrizes?.length) {
-        const result = await processBatch(oldPrizes, kujiTitleMap, todayStr, nowIso)
+        const result = await processBatch(oldPrizes, kujiTitleMap, todayStr, nowIso, yahoo)
         stats.oldKuji = result.scanned
         stats.peakUpdated += result.peakUpdated
         stats.historyErrors += result.historyErrors
@@ -323,7 +376,7 @@ export async function GET(req: Request) {
         .limit(RESALE_ORIGINAL_BATCH_SIZE)
 
       if (originalPrizes?.length) {
-        const result = await processBatch(originalPrizes, kujiTitleMap, todayStr, nowIso)
+        const result = await processBatch(originalPrizes, kujiTitleMap, todayStr, nowIso, yahoo)
         stats.resaleOriginal = result.scanned
         stats.peakUpdated += result.peakUpdated
         stats.historyErrors += result.historyErrors
@@ -375,7 +428,7 @@ export async function GET(req: Request) {
           .limit(POPULAR_BATCH_SIZE)
 
         if (popularPrizes?.length) {
-          const result = await processBatch(popularPrizes, kujiTitleMap, todayStr, nowIso)
+          const result = await processBatch(popularPrizes, kujiTitleMap, todayStr, nowIso, yahoo)
           stats.popularOld = result.scanned
           stats.peakUpdated += result.peakUpdated
           stats.historyErrors += result.historyErrors
@@ -425,7 +478,7 @@ export async function GET(req: Request) {
           .limit(STALE_BATCH_SIZE)
 
         if (stalePrizes?.length) {
-          const result = await processBatch(stalePrizes, kujiTitleMap, todayStr, nowIso)
+          const result = await processBatch(stalePrizes, kujiTitleMap, todayStr, nowIso, yahoo)
           stats.staleTop = result.scanned
           stats.peakUpdated += result.peakUpdated
           stats.historyErrors += result.historyErrors
@@ -441,6 +494,20 @@ export async function GET(req: Request) {
 
   const viewSnapshot = await snapshotKujiViews(todayStr)
 
+  // ヤフオクの結果は Vercel のログで見る（取れた・合う出品なし・取りに行けなかった理由ごとの数）
+  const yahooSummary = {
+    requests: yahoo.requests,
+    ok: yahoo.ok,
+    noMatch: yahoo.noMatch,
+    errors: yahoo.errors,
+    stopped: yahoo.stopped,
+    skipped: yahoo.skipped,
+  }
+  if (yahoo.stopped || Object.keys(yahoo.errors).length > 0) {
+    console.error('update-prices: ヤフオクに取りに行けないことがありました:', JSON.stringify(yahooSummary))
+  }
+  console.log('update-prices:', JSON.stringify({ date: todayStr, ...stats, yahoo: yahooSummary }))
+
   return NextResponse.json({
     date: todayStr,
     isSaturday,
@@ -454,5 +521,6 @@ export async function GET(req: Request) {
     historyErrors: stats.historyErrors,
     viewSnapshotted: viewSnapshot.snapshotted,
     viewSnapshotError: viewSnapshot.error,
+    yahoo: yahooSummary,
   })
 }

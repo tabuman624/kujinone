@@ -13,6 +13,9 @@ GitHub Actions を失敗させ、GitHub からオーナーにメールが届く�
    → ③の参考価格の取得と、Vercel の update-prices の両方が止まっている
 3. 30〜90日先に発売するくじが、MIN_UPCOMING 本より少ない
    → ①の取り込みで、新しいくじが入ってこなくなっている（一番くじは1〜2か月前に発表される）
+4. 相場の記録が、きのうも、おとといも MIN_DAILY_RECORDS 件より少ない（2026-12-27）
+   → update-prices がヤフオクに取りに行けていない。計算ページの取り直しで記録が少しは増えるので、1. だけでは気づけない
+     （12/22〜12/26 に毎晩の取得の多くが取れなくなったとき、1. も 2. も鳴らなかった。ふだんは1日 80〜140 件）
 
 読むだけ。anon key で足りる（ほかのスクリプトと同じ公開用の鍵）。
 """
@@ -28,6 +31,7 @@ SUPABASE_KEY = os.environ.get("SUPABASE_SERVICE_ROLE_KEY") or os.environ.get("SU
 
 STALE_DAYS = 3
 MIN_UPCOMING = 3
+MIN_DAILY_RECORDS = 40
 JST = timezone(timedelta(hours=9))
 
 
@@ -38,6 +42,21 @@ def get(path):
     )
     with urllib.request.urlopen(req, timeout=30) as res:
         return json.load(res)
+
+
+def count(path):
+    req = urllib.request.Request(
+        f"{SUPABASE_URL}/rest/v1/{path}",
+        headers={
+            "apikey": SUPABASE_KEY,
+            "Authorization": f"Bearer {SUPABASE_KEY}",
+            "Prefer": "count=exact",
+            "Range": "0-0",
+        },
+    )
+    with urllib.request.urlopen(req, timeout=30) as res:
+        # Content-Range: 0-0/123（0件のときは */0）
+        return int(res.headers.get("Content-Range", "*/0").split("/")[-1])
 
 
 def latest(table, column):
@@ -74,6 +93,14 @@ def main():
     if len(upcoming) < MIN_UPCOMING:
         problems.append(
             f"30〜90日先に発売するくじが {len(upcoming)} 本しかありません。①の取り込み（scrape_and_register.py）で新しいくじが入っていない可能性があります。"
+        )
+
+    # 4. 1日あたりの相場の記録の数
+    daily = {d: count(f"price_history?select=prize_id&recorded_at=eq.{d.isoformat()}") for d in (today - timedelta(days=1), today - timedelta(days=2))}
+    print("相場の記録の数：" + "、".join(f"{d} {n}件" for d, n in daily.items()))
+    if all(n < MIN_DAILY_RECORDS for n in daily.values()):
+        problems.append(
+            f"相場の記録が2日続けて {MIN_DAILY_RECORDS} 件より少ないです。Vercel のログで update-prices の「yahoo」（取りに行けなかった理由）を確かめてください。"
         )
 
     if problems:
