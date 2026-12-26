@@ -1,7 +1,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { supabase } from '../../lib/supabase'
-import { freshValue } from '../../lib/priceFreshness'
+import { freshAuctionValue } from '../../lib/priceFreshness'
 import type { IpKuji } from '../../lib/ipGroups'
 import { todayJst } from '../../lib/jst'
 
@@ -44,11 +44,13 @@ export default async function IpPrizeRankings({ kujiList }: { kujiList: IpKuji[]
   if (!prizes || prizes.length === 0) return null
 
   // 相場ランキング: 発売済み・60日以内取得のみ事実として扱う（既存方針と同じ）。
+  // 値は「歴代」の相場と同じヤフオクの落札（freshAuctionValue）。以前は Yahoo!ショッピングの売り値で、
+  // 同じ賞が「歴代」と食い違っていた（2026-12-27）。
   const releasedIds = new Set(kujiList.filter(k => k.release_at != null && k.release_at < today).map(k => k.id))
   const priceRanking = prizes
     .filter(p => releasedIds.has(p.kuji_id))
     .map(p => {
-      const fresh = freshValue(p)
+      const fresh = freshAuctionValue(p)
       return fresh ? { ...p, value: fresh.value } : null
     })
     .filter((p): p is NonNullable<typeof p> => p !== null)
@@ -103,7 +105,7 @@ export default async function IpPrizeRankings({ kujiList }: { kujiList: IpKuji[]
 
       {priceRanking.length > 0 && (
         <div>
-          <h2 className="text-xs font-black text-stone-400 tracking-wider mb-3">シリーズ内 中古相場 TOP{priceRanking.length}</h2>
+          <h2 className="text-xs font-black text-stone-400 tracking-wider mb-3">シリーズ内 落札相場 TOP{priceRanking.length}</h2>
           <div className="space-y-2">
             {priceRanking.map((p, i) => (
               <Link

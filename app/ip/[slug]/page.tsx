@@ -96,6 +96,9 @@ export default async function IpDetailPage({
       }
     }
   }
+  // 上の囲みに出す、A賞の落札相場の幅（2弾以上で取れたときだけ。1弾なら一覧を見ればわかる）
+  const aValues = [...topPriceByKuji.values()].filter(v => v.grade === 'A賞').map(v => v.value)
+  const aRange = aValues.length >= 2 && Math.min(...aValues) < Math.max(...aValues) ? { min: Math.min(...aValues), max: Math.max(...aValues), count: aValues.length } : null
 
   const breadcrumbJsonLd = {
     '@context': 'https://schema.org',
@@ -141,7 +144,7 @@ export default async function IpDetailPage({
         )}
       </div>
 
-      <IpStats kujiList={kujiList} />
+      <IpStats kujiList={kujiList} aRange={aRange} />
 
       <div className="px-5 py-6 space-y-3">
         {topPriceByKuji.size > 0 && (

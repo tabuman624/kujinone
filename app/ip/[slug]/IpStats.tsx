@@ -1,18 +1,16 @@
-import { supabase } from '../../lib/supabase'
-import { freshValue } from '../../lib/priceFreshness'
 import type { IpKuji } from '../../lib/ipGroups'
-import { todayJst } from '../../lib/jst'
-
-const TOP_GRADES = ['A賞', 'B賞', 'C賞']
 
 function fmtDate(d: string) {
   const parts = d.split('-').map(Number)
   return `${parts[0]}年${parts[1]}月`
 }
 
-export default async function IpStats({ kujiList }: { kujiList: IpKuji[] }) {
+// aRange：発売済みのくじのA賞の落札相場の幅（page.tsx で「歴代」の相場と同じ値から作る）。
+// 以前はA〜C賞をまとめた中古相場の平均を出していたが、大きなフィギュアと小さなぬいぐるみが混ざり、
+// 1つの高い賞に引っぱられて目安にならなかった。値も Yahoo!ショッピングの売り値で、
+// 「歴代」の落札相場と同じ賞で食い違っていた（2026-12-27）。
+export default function IpStats({ kujiList, aRange }: { kujiList: IpKuji[]; aRange: { min: number; max: number; count: number } | null }) {
   if (kujiList.length === 0) return null
-  const today = todayJst()
 
   const prices = kujiList.map(k => k.price)
   const minPrice = Math.min(...prices)
@@ -27,24 +25,6 @@ export default async function IpStats({ kujiList }: { kujiList: IpKuji[] }) {
   const latest = releasedSorted[releasedSorted.length - 1]
   const priceTrend = releasedSorted.length >= 2 && earliest.id !== latest.id
     ? { diff: latest.price - earliest.price }
-    : null
-
-  const kujiIds = kujiList.map(k => k.id)
-  const { data: prizes } = await supabase
-    .from('prizes')
-    .select('kuji_id, market_price, market_price_updated_at, auction_price_min, auction_price_updated_at')
-    .in('kuji_id', kujiIds)
-    .in('grade', TOP_GRADES)
-
-  // 中古相場は発売済みのみ事実として扱う（過去の方針cfb0fbeと同じ考え方）。
-  const releasedIds = new Set(kujiList.filter(k => k.release_at != null && k.release_at < today).map(k => k.id))
-  const freshTopValues = (prizes ?? [])
-    .filter(p => releasedIds.has(p.kuji_id))
-    .map(p => freshValue(p))
-    .filter((v): v is { value: number; updatedAt: string } => v !== null)
-
-  const avgTopValue = freshTopValues.length > 0
-    ? Math.round(freshTopValues.reduce((s, v) => s + v.value, 0) / freshTopValues.length)
     : null
 
   return (
@@ -63,9 +43,9 @@ export default async function IpStats({ kujiList }: { kujiList: IpKuji[] }) {
                 : `¥${Math.abs(priceTrend.diff).toLocaleString()}下がっています。`}
           </p>
         )}
-        {avgTopValue != null && (
+        {aRange && (
           <p>
-            発売済みの弾における上位賞（A〜C賞）の中古相場は、平均<strong className="text-shu">¥{avgTopValue.toLocaleString()}</strong>です（直近60日以内に取得できたデータ{freshTopValues.length}件の平均）。
+            A賞の落札相場は、くじによって<strong className="text-stone-800 whitespace-nowrap">約¥{aRange.min.toLocaleString()}〜¥{aRange.max.toLocaleString()}</strong>です（値が取れた{aRange.count}弾）。
           </p>
         )}
       </div>
