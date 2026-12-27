@@ -64,6 +64,10 @@ export default function AboutPage() {
             </li>
             <li className="flex items-start gap-2">
               <span className="text-shu font-bold mt-0.5">•</span>
+              <span><strong className="text-stone-800">Happyくじ：</strong>発売日・価格・販売店・賞の構成は、Happyくじ公式サイトの掲載情報を毎日自動で取得しています。</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <span className="text-shu font-bold mt-0.5">•</span>
               <span><strong className="text-stone-800">中古相場：</strong>ヤフオクの落札価格と、Yahoo!ショッピングの販売価格を、発売後に自動で取得しています（発売から1週間は毎日、その後は間隔をあけて90日まで）。取得日をあわせて表示し、60日以上更新がない値は使いません。</span>
             </li>
             <li className="flex items-start gap-2">

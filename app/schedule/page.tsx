@@ -11,6 +11,8 @@ import NextReleases from './NextReleases'
 import RelDays from './RelDays'
 import ScheduleControls from './ScheduleControls'
 import { storeFilterKeys } from './stores'
+import HappyCard from './HappyCard'
+import { HAPPY_LABEL, HAPPY_MAKER, listHappyKuji, type OtherKuji } from '../lib/otherKuji'
 
 // Vercelは再生成のたびに（内容が同じでも）ISR Writeを計上するため、再生成は1日1回に抑える。
 // 日付の切り替わり後の更新は /api/cron/revalidate-changed（毎日0時台）が行う。
@@ -89,6 +91,17 @@ export default async function SchedulePage() {
   }
   const months = [...byMonth.keys()].sort()
   const currentYear = currentMonth.slice(0, 4)
+
+  // Happyくじ（2026-12-27、app/lib/otherKuji.ts）。一番くじの一覧はそのままにして、月の終わりに「Happyくじ」の枠を足す（案B）。
+  // 題名と並びを変えないので、「一番くじ 発売スケジュール」の検索への影響が小さい。見られるようになったら、日付ごとにまぜる形（案A）へ移る。
+  // 一番くじの発売が無い月の Happyくじは出ない（一番くじは毎月出るので、今のところ起きない）。
+  const happyByMonth = new Map<string, Map<string, OtherKuji[]>>()
+  for (const k of (await listHappyKuji({ from: today })).reverse()) {
+    const month = k.release_at!.slice(0, 7)
+    const days = happyByMonth.get(month) ?? new Map<string, OtherKuji[]>()
+    days.set(k.release_at!, [...(days.get(k.release_at!) ?? []), k])
+    happyByMonth.set(month, days)
+  }
   const tabs = [
     ...months.map(m => ({
       key: m,
@@ -174,6 +187,31 @@ export default async function SchedulePage() {
                 </div>
               )
             })}
+            {happyByMonth.has(month) && (
+              <div className="dgroup mt-2 pt-4 border-t-2 border-stone-200">
+                <h2 className="text-sm font-black text-stone-700">{monthLabel(month)}発売の{HAPPY_LABEL}</h2>
+                <p className="text-xs text-stone-600 mt-1 mb-2">{HAPPY_MAKER}のくじです。賞の一覧と相場を見られます。</p>
+                {[...happyByMonth.get(month)!.entries()].map(([d, list]) => {
+                  const wd = weekdayOf(d)
+                  return (
+                    <div key={d} className="dgroup">
+                      <div className="bg-stone-50/95 py-1.5 flex items-center gap-2">
+                        <h3 className="text-[15px] font-black text-stone-800">
+                          <time dateTime={d}>
+                            {shortDate(d)}
+                            <span className={`text-xs ml-0.5 ${wd === 0 ? 'text-rose-500' : wd === 6 ? 'text-sky-600' : 'text-stone-500'}`}>({weekdayLabel(d)})</span>
+                          </time>
+                        </h3>
+                        <RelDays date={d} variant="header" />
+                      </div>
+                      <div className="space-y-2 pb-3">
+                        {list.map(k => <HappyCard key={k.id} kuji={k} />)}
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            )}
             <p className="nomatch hidden text-xs text-stone-400 text-center py-6">この月は、選択中のお店での発売予定がありません。</p>
           </section>
         )

@@ -29,6 +29,14 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: python scripts/scrape_and_register.py
 
+      # 一番くじ以外のくじ（Happyくじ、2026-12-27）。一番くじとは別の表（other_kuji / other_prizes）に入れる。
+      # ふだんは公式サイトのサイトマップを読み、3日以内に書き換えられたくじのページだけを開く。①が失敗しても動かす
+      - name: ①b Happyくじの取り込み（Supabaseに登録）
+        if: ${{ !cancelled() }}
+        env:
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: python scripts/scrape_other_kuji.py
+
       - name: ② 画像URL死活チェック＆自動修復（日曜のみ）
         if: github.event.schedule == '0 2 * * 0' || github.event_name == 'workflow_dispatch'
         env:

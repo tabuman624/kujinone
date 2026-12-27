@@ -10,6 +10,7 @@ const SUB_SITEMAPS = [
   'sitemap-ip.xml',
   'sitemap-store.xml',
   'sitemap-static.xml',
+  'sitemap-happy.xml', // Happyくじ（2026-12-27）
 ]
 
 // タイプ別に分割したサブサイトマップへのインデックス。

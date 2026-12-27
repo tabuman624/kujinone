@@ -134,10 +134,11 @@ export default function RootLayout({
                 <span>X (旧Twitter)</span>
               </a>
               {/* 公式のサイトと間違われないように、全ページに出す（2026-12-27）。
-                  発売日・賞などは公式サイトの掲載から取っていることは、/about と /method に書いてある */}
+                  発売日・賞などは公式サイトの掲載から取っていることは、/about と /method に書いてある。
+                  Happyくじも載せるようになったので、発売元は名指しせず「各くじの発売元」にした（同じ日） */}
               <p className="text-center text-xs text-stone-400 leading-relaxed">
                 くじのねは個人が運営する非公式のサイトです。<br />
-                株式会社BANDAI SPIRITSとは関係ありません。
+                各くじの発売元とは関係ありません。
               </p>
               <p className="text-center text-xs text-stone-300">当サイトはアフィリエイト広告を利用しています</p>
             </div>

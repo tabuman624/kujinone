@@ -5,6 +5,7 @@ import { supabase } from '../../../lib/supabase'
 import { IP_NAMES, ipSlugFor } from '../../../lib/ipGroups'
 import { STORE_NAMES } from '../../../lib/storeGroups'
 import { submitIndexNow } from '../../../lib/indexNow'
+import { HAPPY_BRAND, ipSlugForSeries } from '../../../lib/otherKuji'
 
 // データが変わったくじページと、日付依存の一覧ページを再生成対象にする（毎日 0:00〜0:59 JST、vercel.json）。
 // もう1つの呼び出し元は GitHub Actions のスクレイピングの最後（?scope=scrape、下の SCRAPE_* を参照）。
@@ -28,7 +29,7 @@ const LOOKBACK_HOURS = 26 // 1日1回・実行時刻が最大59分ずれるた�
 // ISR Writes が倍になるため（再生成は内容が同じでも Writes に数えられる。2026-11-01 確認）。
 // ワークフローは30分ほどで終わるので、6時間あれば手動の再実行にも足りる。
 const SCRAPE_LOOKBACK_HOURS = 6
-const SCRAPE_PATHS = ['/schedule', '/schedule/calendar.ics', '/sitemap-kuji.xml', '/sitemap-ip.xml']
+const SCRAPE_PATHS = ['/schedule', '/schedule/calendar.ics', '/sitemap-kuji.xml', '/sitemap-ip.xml', '/sitemap-happy.xml']
 
 // 日付（日本時間）やくじ一覧全体に依存するページ。revalidateを1日にしているため、
 // 日付が切り替わった後のこの実行で毎日必ず更新する。
@@ -49,6 +50,7 @@ const DAILY_PATHS = [
   '/sitemap-ip.xml',
   '/sitemap-store.xml',
   '/sitemap-static.xml',
+  '/sitemap-happy.xml',
   '/blog/feed.xml',
 ]
 
@@ -110,9 +112,34 @@ export async function GET(req: Request) {
     }
   }
 
-  // scrape で何も増えていなければ、一覧も更新しない（再生成は内容が同じでも Writes になる）
-  const listPaths = scrapeScope ? (kujiIds.size > 0 ? SCRAPE_PATHS : []) : DAILY_PATHS
+  // Happyくじ（2026-12-27、app/lib/otherKuji.ts）。取り込みで増えた・変わったくじ、相場が更新されたくじ、発売日を迎えたくじ。
+  // 一番くじと同じく、変わったページだけを作り直す。作品ページ（/ip/disney など）にも出しているので、その作品ページも作り直す
+  const happySlugs = new Set<string>()
+  {
+    const changedOr = `created_at.gte.${since},updated_at.gte.${since}` + (scrapeScope ? '' : `,release_at.eq.${todayStr}`)
+    const [changed, priced] = await Promise.all([
+      supabase.from('other_kuji').select('id, slug, series').eq('brand', HAPPY_BRAND).or(changedOr),
+      scrapeScope
+        ? Promise.resolve({ data: [] as { other_kuji_id: number }[], error: null })
+        : supabase.from('other_prizes').select('other_kuji_id').gte('auction_price_updated_at', since),
+    ])
+    const happyError = changed.error ?? priced.error
+    if (happyError) console.error('revalidate-changed: Happyくじの取得に失敗しました:', happyError.message)
+    const pricedIds = [...new Set((priced.data ?? []).map(p => p.other_kuji_id))]
+    const pricedRows = pricedIds.length > 0
+      ? (await supabase.from('other_kuji').select('id, slug, series').in('id', pricedIds)).data ?? []
+      : []
+    for (const k of [...(changed.data ?? []), ...pricedRows]) {
+      happySlugs.add(k.slug as string)
+      const ip = ipSlugForSeries(k.series as string | null)
+      if (ip && IP_NAMES[ip]) ipSlugs.add(ip)
+    }
+  }
 
+  // scrape で何も増えていなければ、一覧も更新しない（再生成は内容が同じでも Writes になる）
+  const listPaths = scrapeScope ? (kujiIds.size > 0 || happySlugs.size > 0 ? SCRAPE_PATHS : []) : DAILY_PATHS
+
+  for (const slug of happySlugs) revalidatePath(`/happy/${slug}`)
   for (const id of kujiIds) revalidatePath(`/kuji/${id}`)
   for (const slug of ipSlugs) revalidatePath(`/ip/${slug}`)
   for (const p of listPaths) revalidatePath(p)
@@ -122,7 +149,8 @@ export async function GET(req: Request) {
   const indexNow = await submitIndexNow([
     ...[...kujiIds].sort((a, b) => a - b).map(id => `/kuji/${id}`),
     ...[...ipSlugs].sort().map(slug => `/ip/${slug}`),
-    ...(kujiIds.size > 0 ? ['/schedule'] : []),
+    ...[...happySlugs].sort().map(slug => `/happy/${slug}`),
+    ...(kujiIds.size > 0 || happySlugs.size > 0 ? ['/schedule'] : []),
   ])
   if (indexNow.error) console.error('revalidate-changed: IndexNow failed:', indexNow.error)
 
@@ -131,6 +159,7 @@ export async function GET(req: Request) {
     since,
     kuji: [...kujiIds].sort((a, b) => a - b),
     ip: [...ipSlugs].sort(),
+    happy: [...happySlugs].sort(),
     paths: listPaths,
     indexNow,
   }

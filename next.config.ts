@@ -6,7 +6,8 @@ import newsRedirects from "./app/lib/newsRedirects.json";
 const nextConfig: NextConfig = {
   images: {
     unoptimized: true,
-    remotePatterns: [new URL('https://assets.1kuji.com/**')],
+    // Happyくじの画像も、一番くじと同じく公式のサーバーからそのまま表示する（2026-12-27、app/lib/otherKuji.ts）
+    remotePatterns: [new URL('https://assets.1kuji.com/**'), new URL('https://www.h-kuji.com/wp-content/uploads/**')],
   },
   async redirects() {
     return [

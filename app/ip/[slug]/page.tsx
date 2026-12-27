@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import Image from 'next/image'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getIpGroups, IP_INDEX_MIN_KUJI, IP_NAMES } from '../../lib/ipGroups'
@@ -10,6 +11,10 @@ import KujiRow from '../../components/KujiRow'
 import { supabase } from '../../lib/supabase'
 import { freshAuctionValue } from '../../lib/priceFreshness'
 import { TOP_GRADES } from '../../lib/oldKuji'
+import { HAPPY_LABEL, HAPPY_MAKER, listHappyKuji, seriesForIp, type OtherKuji } from '../../lib/otherKuji'
+
+// 「◯◯のHappyくじ」の枠で、最初から出す数（残りは「もっと見る」で開く。HTML には全部ある）
+const HAPPY_SHOWN = 10
 
 // 「歴代」の各くじに出す相場の賞。A賞が無い・取れていないときは、ラストワン賞→B賞→C賞の順に探す（2026-12-24）
 const TOP_PRICE_ORDER = ['A賞', 'ラストワン賞', 'B賞', 'C賞']
@@ -100,6 +105,10 @@ export default async function IpDetailPage({
   const aValues = [...topPriceByKuji.values()].filter(v => v.grade === 'A賞').map(v => v.value)
   const aRange = aValues.length >= 2 && Math.min(...aValues) < Math.max(...aValues) ? { min: Math.min(...aValues), max: Math.max(...aValues), count: aValues.length } : null
 
+  // 同じ作品の Happyくじ（2026-12-27、app/lib/otherKuji.ts）。一番くじの題名・歴代・数字はそのままにして、下に別の枠で出す
+  const happySeries = seriesForIp(slug)
+  const happyList: OtherKuji[] = happySeries.length > 0 ? await listHappyKuji({ series: happySeries }) : []
+
   const breadcrumbJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
@@ -161,7 +170,55 @@ export default async function IpDetailPage({
         ))}
       </div>
 
+      {happyList.length > 0 && (
+        <section aria-labelledby="happy-h" className="mx-5 py-6 border-t border-stone-200">
+          <h2 id="happy-h" className="text-xs font-black text-stone-600 tracking-wider">{name}の{HAPPY_LABEL}</h2>
+          <p className="text-xs text-stone-600 mt-1 mb-3">{HAPPY_LABEL}（{HAPPY_MAKER}）の発売分です。全{happyList.length}種。</p>
+          <div className="space-y-2">
+            {happyList.slice(0, HAPPY_SHOWN).map(k => <HappyRow key={k.id} kuji={k} today={today} />)}
+          </div>
+          {happyList.length > HAPPY_SHOWN && (
+            <details className="mt-2">
+              <summary className="cursor-pointer text-xs font-bold text-shu-ink py-2">もっと見る（ほかに{happyList.length - HAPPY_SHOWN}種）</summary>
+              <div className="space-y-2 mt-1">
+                {happyList.slice(HAPPY_SHOWN).map(k => <HappyRow key={k.id} kuji={k} today={today} />)}
+              </div>
+            </details>
+          )}
+        </section>
+      )}
+
       <IpPrizeRankings kujiList={kujiList} />
     </main>
+  )
+}
+
+// Happyくじの1行。一番くじの行（KujiRow）と同じ形。画像は公式のサーバーからそのまま表示し、無いときは「Happyくじ」の文字を置く
+function HappyRow({ kuji, today }: { kuji: OtherKuji; today: string }) {
+  const released = kuji.release_at != null && kuji.release_at <= today
+  const date = kuji.release_at ? `${jaFullDate(kuji.release_at)}発売${released ? '' : '予定'}` : '発売日未定'
+  return (
+    <Link
+      href={`/happy/${kuji.slug}`}
+      className="flex items-center gap-4 p-4 bg-white border border-stone-200 rounded-xl card-hover hover:border-shu hover:shadow-md press"
+    >
+      {kuji.image_url ? (
+        <div className="w-12 h-12 bg-[#EEF3FA] rounded-xl overflow-hidden flex-shrink-0">
+          <Image src={kuji.image_url} alt={kuji.title} width={48} height={48} className="w-full h-full object-cover" sizes="48px" unoptimized />
+        </div>
+      ) : (
+        <div className="w-12 h-12 rounded-xl bg-[#EEF3FA] flex items-center justify-center flex-shrink-0 text-center text-[9px] font-bold leading-tight text-[#1D5AA6]">
+          Happy<br />くじ
+        </div>
+      )}
+      <div className="flex-1 min-w-0">
+        <span className={`text-xs px-2 py-0.5 rounded-full font-semibold ${released ? 'bg-stone-100 text-stone-500' : 'bg-shu-bg text-shu'}`}>{date}</span>
+        <p className="text-sm font-bold text-stone-800 mt-0.5 truncate">{kuji.title}</p>
+        {kuji.price != null && <p className="text-xs text-stone-500">{kuji.price}円/回</p>}
+      </div>
+      <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4 text-stone-400 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+      </svg>
+    </Link>
   )
 }
