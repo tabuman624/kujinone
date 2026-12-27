@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { MAX_STORE_CHIPS, storeFilterKeys, storeLabels } from './stores'
 import { shortDate, weekdayLabel } from '../lib/jst'
 import { AddToCalendar } from '../components/CalendarLink'
+import { kujiGoogleHref, kujiIcsHref } from '../lib/ics'
 
 export type ScheduleKuji = {
   id: number
@@ -69,7 +70,7 @@ export default function KujiCard({
       </Link>
       {calendar && kuji.release_at && (
         <div className="flex-shrink-0 border-l border-stone-100">
-          <AddToCalendar kujiId={kuji.id} label="カレンダー_予定表のくじ" />
+          <AddToCalendar icsHref={kujiIcsHref(kuji.id)} googleHref={kujiGoogleHref(kuji.id)} label="カレンダー_予定表のくじ" />
         </div>
       )}
     </div>

@@ -91,7 +91,8 @@ def prize_image_url(cont):
 
 
 def parse_goods(html, url):
-    """くじのページから事実だけを読む。くじでないページ（賞が無い）は None"""
+    """くじのページから事実だけを読む。くじのページの形でないもの（名前も発売日の欄も無い）は None。
+    賞がまだ載っていないくじは、prizes を空で返す（一番くじの取り込みと同じく、くじは記録する。2026-12-27）"""
     soup = BeautifulSoup(html, "html.parser")
 
     og = soup.select_one('meta[property="og:title"]')
@@ -142,7 +143,7 @@ def parse_goods(html, url):
             "image_url": prize_image_url(cont),
         })
 
-    if not title or not prizes:
+    if not title or (not prizes and not soup.select_one(".p-goodsPost__date")):
         return None
     return {
         "title": title,
@@ -237,7 +238,7 @@ def main():
         targets = [g for g in goods if g[2] is None or g[2] >= since]
     print(f"開くページ：{len(targets)}件" + ("（全部）" if fetch_all else ""))
 
-    ok, skipped, errors = 0, 0, []
+    ok, skipped, no_prizes, errors = 0, 0, 0, []
     for i, (slug, url, _) in enumerate(targets):
         if i:
             time.sleep(REQUEST_INTERVAL)
@@ -246,9 +247,11 @@ def main():
             res.raise_for_status()
             data = parse_goods(res.text, url)
             if data is None:
-                print(f"- {slug}: くじの賞が読めないので飛ばします")
+                print(f"- {slug}: くじのページの形でないので飛ばします")
                 skipped += 1
                 continue
+            if not data["prizes"]:
+                no_prizes += 1
             if dry_run:
                 print(f"- {slug}: {data['title']}｜{data['series']}｜{data['release_at']}｜{data['price']}円｜{'、'.join(data['stores'])}")
                 print(f"    画像: {data['image_url']}")
@@ -257,17 +260,22 @@ def main():
                 ok += 1
                 continue
             kuji_id, state = upsert_kuji(slug, data)
-            summary = reconcile_prizes(kuji_id, data["prizes"])
+            # 賞が0件のときは、賞を消さずに今のままにする（一番くじの取り込みと同じ。読み損ねで賞を消さないため）
+            summary = reconcile_prizes(kuji_id, data["prizes"]) if data["prizes"] else "賞はまだ（今のまま）"
             print(f"- {slug}: {state}（id={kuji_id}、{summary}）")
             ok += 1
         except Exception as e:
             print(f"- {slug}: エラー（飛ばします）: {e}")
             errors.append(slug)
 
-    print(f"\n読めた {ok}件 / くじでない {skipped}件 / エラー {len(errors)}件")
+    print(f"\n読めた {ok}件（うち賞がまだ {no_prizes}件） / くじのページでない {skipped}件 / エラー {len(errors)}件")
     # 開いたページが全部エラーなら、読み方が合わなくなったとみなし、失敗で終える
     if targets and len(errors) == len(targets):
         print("::error::Happyくじのページがすべて読めませんでした。サイトの作りが変わった可能性があります。")
+        sys.exit(1)
+    # 3件以上読めたのに、どれも賞が0件なら、賞の読み方が合わなくなったとみなす（賞が載る前のくじは、ふつう1〜2件）
+    if ok >= 3 and no_prizes == ok:
+        print("::error::読めたHappyくじのページが、どれも賞が0件でした。賞の欄の作りが変わった可能性があります。")
         sys.exit(1)
 
 

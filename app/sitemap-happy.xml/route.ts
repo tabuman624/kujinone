@@ -3,7 +3,7 @@ import { buildUrlsetXml, xmlResponse } from '../lib/sitemapXml'
 import { HAPPY_BRAND, freshAuction, isIndexable } from '../lib/otherKuji'
 import { todayJst } from '../lib/jst'
 
-// Happyくじのくじページ（/happy/[slug]、2026-12-27）。noindex にしているページ（発売から1年を超え、相場も無い）は載せない。
+// Happyくじのくじページ（/happy/[slug]、2026-12-27）。noindex にしているページ（isIndexable が false）は載せない。
 // 再生成を1日1回に抑える理由は sitemap-ip.xml と同じ。更新は /api/cron/revalidate-changed が行う。
 export const revalidate = 86400
 
@@ -11,17 +11,19 @@ const BASE = 'https://kujinone.com'
 
 export async function GET() {
   // 失敗を握りつぶさない（空のサイトマップを出して、ページが検索から外れないように）
-  const [{ data: kuji, error }, { data: prizes, error: pErr }] = await Promise.all([
-    supabase.from('other_kuji').select('id, slug, release_at, updated_at').eq('brand', HAPPY_BRAND),
-    supabase.from('other_prizes').select('other_kuji_id, auction_price, auction_price_updated_at').not('auction_price', 'is', null),
-  ])
+  // 賞はくじの下に入れて取る（賞の表を直接読むと、1回で読める1,000行を超えて切れるため。賞は 12/27 で 1,049 行）
+  const { data: kuji, error } = await supabase
+    .from('other_kuji')
+    .select('id, slug, release_at, updated_at, other_prizes(auction_price, auction_price_updated_at)')
+    .eq('brand', HAPPY_BRAND)
   if (error) throw new Error(`sitemap-happy: other_kuji取得に失敗しました: ${error.message}`)
-  if (pErr) throw new Error(`sitemap-happy: other_prizes取得に失敗しました: ${pErr.message}`)
 
   const today = todayJst()
-  const priced = new Set((prizes ?? []).filter(p => freshAuction(p, today) != null).map(p => p.other_kuji_id as number))
   const entries = (kuji ?? [])
-    .filter(k => isIndexable(k, priced.has(k.id as number), today))
+    .filter(k => {
+      const prizes = k.other_prizes ?? []
+      return isIndexable(k, { hasPrizes: prizes.length > 0, hasPrice: prizes.some(p => freshAuction(p, today) != null) }, today)
+    })
     .map(k => ({
       url: `${BASE}/happy/${k.slug}`,
       lastModified: k.updated_at as string,

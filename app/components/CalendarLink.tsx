@@ -1,7 +1,6 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { kujiGoogleHref, kujiIcsHref } from '../lib/ics'
 
 // カレンダーに登録するリンク（2026-11-15）。押されたら GA4 に calendar_add を送る（link_label でどのリンクかを区別）。
 // 効果は、この押された数と、予定のメモのリンクから来た訪問（utm_source=calendar）で見る。
@@ -53,7 +52,8 @@ export function CopyCalendarUrl({ url, label, className }: { url: string; label:
 
 // スケジュールの各くじに付ける「カレンダー」ボタン。押すと iPhone・Mac か Google かを選ぶ小さなメニューが開く。
 // 全部のくじを購読したい人は少なく、気になるくじだけを入れたい人が多いと考えて、くじごとに置く（2026-11-15）。
-export function AddToCalendar({ kujiId, label }: { kujiId: number; label: string }) {
+// リンク先は呼ぶ側で渡す（一番くじは kujiIcsHref・kujiGoogleHref、Happyくじは happyIcsHref・happyGoogleHref。app/lib/ics.ts）
+export function AddToCalendar({ icsHref, googleHref, label }: { icsHref: string; googleHref: string; label: string }) {
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -80,8 +80,8 @@ export function AddToCalendar({ kujiId, label }: { kujiId: number; label: string
       {open && (
         <div className="absolute right-1 top-full mt-1 z-20 bg-white border border-stone-200 rounded-xl shadow-lg p-1">
           <p className="px-3 pt-1.5 pb-1 text-[10px] font-bold text-stone-400">発売日をカレンダーに追加</p>
-          <CalendarLink href={kujiIcsHref(kujiId)} label={`${label}_iPhone`} className={item}>iPhone・Macのカレンダー</CalendarLink>
-          <CalendarLink href={kujiGoogleHref(kujiId)} label={`${label}_Google`} className={item} newTab>Googleカレンダー</CalendarLink>
+          <CalendarLink href={icsHref} label={`${label}_iPhone`} className={item}>iPhone・Macのカレンダー</CalendarLink>
+          <CalendarLink href={googleHref} label={`${label}_Google`} className={item} newTab>Googleカレンダー</CalendarLink>
         </div>
       )}
     </div>

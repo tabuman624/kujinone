@@ -205,7 +205,7 @@ export default async function SchedulePage() {
                         <RelDays date={d} variant="header" />
                       </div>
                       <div className="space-y-2 pb-3">
-                        {list.map(k => <HappyCard key={k.id} kuji={k} />)}
+                        {list.map(k => <HappyCard key={k.id} kuji={k} calendar />)}
                       </div>
                     </div>
                   )

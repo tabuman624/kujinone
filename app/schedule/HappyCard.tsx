@@ -2,11 +2,14 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { HAPPY_LABEL, storeFilterKeysOther, storeLabel, type OtherKuji } from '../lib/otherKuji'
 import { MAX_STORE_CHIPS } from './stores'
+import { AddToCalendar } from '../components/CalendarLink'
+import { happyGoogleHref, happyIcsHref } from '../lib/ics'
 
 // 発売スケジュールの「Happyくじ」の枠のカード（2026-12-27、app/lib/otherKuji.ts）。
 // 一番くじのカード（KujiCard）と同じ形。画像は一番くじと同じく公式のサーバーからそのまま表示し、無いときは「Happyくじ」の文字を置く。
 // kcard と data-stores は、店の絞り込み（ScheduleControls）を一番くじのカードと同じように効かせるため。
-export default function HappyCard({ kuji }: { kuji: OtherKuji }) {
+// calendar: 発売前の一覧では、一番くじのカードと同じく右端に「カレンダーに追加」のボタンを置く（2026-12-27）。
+export default function HappyCard({ kuji, calendar = false }: { kuji: OtherKuji; calendar?: boolean }) {
   const labels = kuji.stores.map(storeLabel)
   return (
     <div
@@ -45,6 +48,11 @@ export default function HappyCard({ kuji }: { kuji: OtherKuji }) {
           )}
         </div>
       </Link>
+      {calendar && kuji.release_at && (
+        <div className="flex-shrink-0 border-l border-stone-100">
+          <AddToCalendar icsHref={happyIcsHref(kuji.slug)} googleHref={happyGoogleHref(kuji.slug)} label="カレンダー_予定表のHappyくじ" />
+        </div>
+      )}
     </div>
   )
 }

@@ -16,6 +16,9 @@ GitHub Actions を失敗させ、GitHub からオーナーにメールが届く�
 4. 相場の記録が、きのうも、おとといも MIN_DAILY_RECORDS 件より少ない（2026-12-27）
    → update-prices がヤフオクに取りに行けていない。計算ページの取り直しで記録が少しは増えるので、1. だけでは気づけない
      （12/22〜12/26 に毎晩の取得の多くが取れなくなったとき、1. も 2. も鳴らなかった。ふだんは1日 80〜140 件）
+5. Happyくじのいちばん新しい発売日（発売前のものも含む）が、HAPPY_STALE_DAYS 日より前（2026-12-27）
+   → ①b の取り込み（scrape_other_kuji.py）で、新しいくじが入ってこなくなっている
+     （3. の Happyくじ版。Happyくじは月に1〜2本で、発売と発売の間は最大78日（2024年1〜3月）あいたので、90日にする）
 
 読むだけ。anon key で足りる（ほかのスクリプトと同じ公開用の鍵）。
 """
@@ -32,6 +35,7 @@ SUPABASE_KEY = os.environ.get("SUPABASE_SERVICE_ROLE_KEY") or os.environ.get("SU
 STALE_DAYS = 3
 MIN_UPCOMING = 3
 MIN_DAILY_RECORDS = 40
+HAPPY_STALE_DAYS = 90
 JST = timezone(timedelta(hours=9))
 
 
@@ -101,6 +105,15 @@ def main():
     if all(n < MIN_DAILY_RECORDS for n in daily.values()):
         problems.append(
             f"相場の記録が2日続けて {MIN_DAILY_RECORDS} 件より少ないです。Vercel のログで update-prices の「yahoo」（取りに行けなかった理由）を確かめてください。"
+        )
+
+    # 5. Happyくじ
+    rows = get("other_kuji?select=release_at&brand=eq.happy&release_at=not.is.null&order=release_at.desc&limit=1")
+    happy_latest = rows[0]["release_at"] if rows else None
+    print(f"Happyくじのいちばん新しい発売日：{happy_latest}")
+    if not happy_latest or date.fromisoformat(happy_latest) < today - timedelta(days=HAPPY_STALE_DAYS):
+        problems.append(
+            f"Happyくじのいちばん新しい発売日が {happy_latest} です。①b の取り込み（scrape_other_kuji.py）で新しいくじが入っていない可能性があります。"
         )
 
     if problems:

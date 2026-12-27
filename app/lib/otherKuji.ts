@@ -1,12 +1,14 @@
 import { supabase } from './supabase'
 import { todayJst } from './jst'
+import type { CalendarKuji } from './ics'
 
 // 一番くじ以外のくじ（まずは Happyくじ、2026-12-27）。
 // 一番くじの kuji / prizes とは別の表（other_kuji / other_prizes）に入れている。
 // 一番くじの画面や統計（/data・取扱店・ランキング・X の投稿など）に混ざらないようにするため。
 // 取り込みは scripts/scrape_other_kuji.py（毎日の GitHub Actions）。載せるのは事実だけで、説明文は載せない。
 // 画像は一番くじと同じ運用（2026-12-27 オーナーが決めた）：URL だけを記録し、公式のサーバーからそのまま表示する（保存しない）。
-// 出すのは、くじのページ（/happy/[slug]）、発売スケジュールの「Happyくじ」の枠、作品ページの枠、サイトマップ。
+// 出すのは、くじのページ（/happy/[slug]）、発売スケジュールの「Happyくじ」の枠、作品ページの枠、サイトマップ、カレンダー。
+// 仕組みは、できるだけ一番くじと同じにする（2026-12-27 オーナー）。違うところは、わざと分けているもの（表・集計）だけ。
 
 export const HAPPY_BRAND = 'happy'
 export const HAPPY_LABEL = 'Happyくじ'
@@ -39,6 +41,11 @@ export type OtherPrize = {
 
 const KUJI_COLUMNS = 'id, slug, title, series, release_at, price, stores, source_url, image_url, updated_at'
 
+// 古いくじは公式の名前に「Happyくじ」が入っていないことがあるので、題名・説明文・カレンダーでは頭に付ける
+export function happyName(title: string): string {
+  return title.includes(HAPPY_LABEL) ? title : `${HAPPY_LABEL} ${title}`
+}
+
 // 「Happyくじ「ナルミヤキャラクターズ」＜…＞」→「「ナルミヤキャラクターズ」＜…＞」（見出しでは上に「Happyくじ」と小さく出す）
 export function displayTitle(title: string): string {
   return title.replace(/^Happyくじ[\s/／]*/, '').trim() || title
@@ -62,10 +69,16 @@ export function seriesForIp(ipSlug: string): string[] {
 // 検索に出すくじ：これから発売・発売日が未定でない、発売から1年以内、または相場があるもの。
 // それより古く相場も無いページは中身が薄いので noindex にする（作品ページなどからは見られる）。
 // コア アップデート（2026-12）で落ちたあとなので、薄いページを一度に増やさないため。
+// 発売済みなのに賞が0件のページも出さない（一番くじのくじページと同じ。発売前は賞が無くても出す）。
 export const INDEX_WITHIN_DAYS = 365
-export function isIndexable(k: Pick<OtherKuji, 'release_at'>, hasPrice: boolean, today = todayJst()): boolean {
+export function isIndexable(
+  k: Pick<OtherKuji, 'release_at'>,
+  { hasPrice, hasPrizes }: { hasPrice: boolean; hasPrizes: boolean },
+  today = todayJst(),
+): boolean {
   if (hasPrice) return true
   if (!k.release_at) return false
+  if (!hasPrizes && k.release_at <= today) return false
   const days = (Date.parse(today) - Date.parse(k.release_at)) / 86_400_000
   return days <= INDEX_WITHIN_DAYS
 }
@@ -100,20 +113,56 @@ export function freshAuction(p: Pick<OtherPrize, 'auction_price' | 'auction_pric
   return days <= AUCTION_FRESH_DAYS ? p.auction_price : null
 }
 
-export async function getHappyKuji(slug: string): Promise<{ kuji: OtherKuji; prizes: OtherPrize[] } | null> {
-  const { data: kuji } = await supabase
+// くじだけ（賞なし）。カレンダーに追加するリンク（/happy/[slug]/calendar.ics など）で使う
+export async function findHappyKuji(slug: string): Promise<OtherKuji | null> {
+  const { data } = await supabase
     .from('other_kuji')
     .select(KUJI_COLUMNS)
     .eq('brand', HAPPY_BRAND)
     .eq('slug', slug)
     .maybeSingle()
+  return (data as OtherKuji | null) ?? null
+}
+
+export async function getHappyKuji(slug: string): Promise<{ kuji: OtherKuji; prizes: OtherPrize[] } | null> {
+  const kuji = await findHappyKuji(slug)
   if (!kuji) return null
   const { data: prizes } = await supabase
     .from('other_prizes')
     .select('id, other_kuji_id, grade, name, kinds, sort_order, image_url, auction_price, auction_price_updated_at')
     .eq('other_kuji_id', kuji.id)
     .order('sort_order', { ascending: true })
-  return { kuji: kuji as OtherKuji, prizes: (prizes ?? []) as OtherPrize[] }
+  return { kuji, prizes: (prizes ?? []) as OtherPrize[] }
+}
+
+// カレンダーの予定に直す（app/lib/ics.ts）。UID は happy-<slug>（一番くじの kuji-<id> とかぶらない）
+export function toCalendarKuji(k: OtherKuji & { release_at: string }): CalendarKuji {
+  return {
+    id: k.id,
+    title: happyName(k.title),
+    price: k.price,
+    release_at: k.release_at,
+    available_stores: k.stores,
+    updated_at: k.updated_at,
+    path: `/happy/${k.slug}`,
+    uid: `happy-${k.slug}`,
+    linkLabel: 'ラインナップ',
+  }
+}
+
+// 発売予定のカレンダー（/schedule/calendar.ics）に入れる分。失敗したら投げる（空を返すと、購読している人の予定が消えるため）
+export async function listHappyForCalendar(since: string): Promise<CalendarKuji[]> {
+  const { data, error } = await supabase
+    .from('other_kuji')
+    .select(KUJI_COLUMNS)
+    .eq('brand', HAPPY_BRAND)
+    .gte('release_at', since)
+    .order('release_at', { ascending: true })
+    .order('id', { ascending: true })
+  if (error) throw new Error(`calendar.ics: other_kuji取得に失敗しました: ${error.message}`)
+  return ((data ?? []) as OtherKuji[])
+    .filter((k): k is OtherKuji & { release_at: string } => k.release_at != null)
+    .map(toCalendarKuji)
 }
 
 // 一覧用（新しい順）。失敗したときは空にする（ページの描画は止めない）

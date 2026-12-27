@@ -1,5 +1,6 @@
 // 発売予定をスマホなどのカレンダーに入れるための、カレンダー形式（iCalendar、RFC 5545）の文字列を作る（2026-11-15）。
 // 使う場所：/schedule/calendar.ics（発売予定の全部を購読する）と /kuji/[id]/calendar.ics（そのくじだけを追加する）。
+// Happyくじ（/happy/[slug]/calendar.ics）も同じ形で使う（2026-12-27）。path・uid・linkLabel を入れて渡す（app/lib/otherKuji.ts の toCalendarKuji）。
 // 予定は終日の予定にし、メモにくじページへのリンク（utm_source=calendar）を入れて、発売日に戻ってきてもらう。
 
 const SITE = 'https://kujinone.com'
@@ -9,18 +10,24 @@ export const CALENDAR_FEED_PATH = '/schedule/calendar.ics'
 // くじ1件の発売日を追加するリンク先。どちらも押されたときだけ動くルート（/kuji/[id]/calendar.ics・google-calendar）
 export const kujiIcsHref = (id: number) => `/kuji/${id}/calendar.ics`
 export const kujiGoogleHref = (id: number) => `/kuji/${id}/google-calendar`
+export const happyIcsHref = (slug: string) => `/happy/${slug}/calendar.ics`
+export const happyGoogleHref = (slug: string) => `/happy/${slug}/google-calendar`
 
 export type CalendarKuji = {
   id: number
   title: string
-  price: number
+  price: number | null
   release_at: string // 'YYYY-MM-DD'
   available_stores: unknown
   updated_at: string | null
+  // ここから下は Happyくじのときだけ入れる。一番くじは入れない（UID が変わると、購読している人のカレンダーで予定が二重になるため）
+  path?: string // ページのパス。無いときは /kuji/<id>
+  uid?: string // 予定の UID。無いときは kuji-<id>
+  linkLabel?: string // メモのリンクの前の言葉。無いときは「ラインナップと期待値」
 }
 
-function kujiUrl(id: number): string {
-  return `${SITE}/kuji/${id}?utm_source=calendar&utm_medium=ics&utm_campaign=release`
+function kujiUrl(k: CalendarKuji): string {
+  return `${SITE}${k.path ?? `/kuji/${k.id}`}?utm_source=calendar&utm_medium=ics&utm_campaign=release`
 }
 
 function dateValue(date: string): string {
@@ -71,22 +78,22 @@ export function eventSummary(k: { title: string }): string {
 export function eventDescription(k: CalendarKuji): string {
   const stores = Array.isArray(k.available_stores) ? (k.available_stores as string[]) : []
   return [
-    `1回${k.price.toLocaleString()}円`,
+    ...(k.price != null ? [`1回${k.price.toLocaleString()}円`] : []),
     ...(stores.length > 0 ? [`取扱店：${stores.join('・')}`] : []),
-    `ラインナップと期待値：${kujiUrl(k.id)}`,
+    `${k.linkLabel ?? 'ラインナップと期待値'}：${kujiUrl(k)}`,
   ].join('\n')
 }
 
 function vevent(k: CalendarKuji): string[] {
   return [
     'BEGIN:VEVENT',
-    `UID:kuji-${k.id}@kujinone.com`,
+    `UID:${k.uid ?? `kuji-${k.id}`}@kujinone.com`,
     `DTSTAMP:${stamp(k)}`,
     `DTSTART;VALUE=DATE:${dateValue(k.release_at)}`,
     `DTEND;VALUE=DATE:${dateValue(nextDay(k.release_at))}`,
     `SUMMARY:${escapeText(eventSummary(k))}`,
     `DESCRIPTION:${escapeText(eventDescription(k))}`,
-    `URL:${kujiUrl(k.id)}`,
+    `URL:${kujiUrl(k)}`,
     'TRANSP:TRANSPARENT', // 終日の予定で、その日の空き時間をふさがない
     'END:VEVENT',
   ]
