@@ -51,3 +51,46 @@ export function buildMercariPrizeKeyword(kujiTitle: string, grade: string, prize
   const itemName = cleanText(extractItemName(prizeName))
   return ['一番くじ', titleWord, LISTED_GRADE_RE.test(grade) ? grade : '', itemName].filter(Boolean).join(' ')
 }
+
+// ── Happyくじ（2026-12-27） ──────────────────────────────────────────────
+// 公式の名前は「Happyくじ「ナルミヤキャラクターズ」＜スイーツコレクション＞」「Happyくじ / MARVEL『アベンジャーズ / ドゥームズデイ』」の形。
+// 出品のタイトルは「Happyくじ ズートピア A賞 ジュニア・レンジャー フィギュア」のように、かっこの中の名前で書かれることが多い
+// （12/27 にヤフオクの落札で確かめた。「ハッピーくじ」と書いても同じ結果になる）。なので、かっこの中を作品名として使う。
+const HAPPY_SYMBOLS_RE = /[『』「」【】〈〉《》＜＞<>\[\]［］()（）~～〜!！?？:：・,、。.．/／™®“”‘’"']/g
+
+function cleanHappyText(str: string): string {
+  return normalizeAccents(str)
+    .replace(/［[^］]*］|\[[^\]]*\]/g, ' ') // 賞の名前に入っている「［全1種］」のような注
+    .replace(HAPPY_SYMBOLS_RE, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+/** Happyくじの作品名（最初の『』「」の中。無ければ「Happyくじ」を外した名前）。 */
+export function happyTitleCore(kujiTitle: string): string {
+  const t = kujiTitle.replace(/Happyくじ/gi, ' ')
+  const m = t.match(/[『「]([^』」]+)[』」]/)
+  return cleanHappyText(m ? m[1] : t)
+}
+
+/** Happyくじの賞の名前から、記号と「［全1種］」を外したもの。 */
+export function happyItemName(prizeName: string): string {
+  return cleanHappyText(extractItemName(prizeName))
+}
+
+// 出品のタイトルにも書かれやすい賞の名前（A賞・SP賞・Last賞）。「アクリルオーナメント賞」などは入れない（一番くじの LISTED_GRADE_RE と同じ考え）
+const HAPPY_LISTED_GRADE_RE = /^([A-ZＡ-Ｚ]|SP|LAST|L@ST)賞$/i
+export function happyListedGrade(grade: string): string {
+  return HAPPY_LISTED_GRADE_RE.test(grade) ? grade : ''
+}
+
+/** Happyくじのくじ全体を探すときのキーワード（buildTitleKeyword の Happyくじ版）。 */
+export function buildHappyTitleKeyword(kujiTitle: string, maxWords = 4): string {
+  return ['Happyくじ', ...happyTitleCore(kujiTitle).split(' ').filter(Boolean).slice(0, maxWords)].join(' ')
+}
+
+/** メルカリで Happyくじの賞を探すときのキーワード（buildMercariPrizeKeyword の Happyくじ版）。 */
+export function buildHappyMercariPrizeKeyword(kujiTitle: string, grade: string, prizeName: string): string {
+  const titleWord = happyTitleCore(kujiTitle).split(' ')[0] ?? ''
+  return ['Happyくじ', titleWord, happyListedGrade(grade), happyItemName(prizeName)].filter(Boolean).join(' ')
+}

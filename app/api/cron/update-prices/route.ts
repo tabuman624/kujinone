@@ -2,8 +2,10 @@ import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { resaleBaseTitle } from '../../../lib/resale'
 import { todayJst, weekdayOf } from '../../../lib/jst'
-import { buildKeywords, extractItemName, isRelevant, isSingleItemListing } from '../../../lib/priceMatch'
+import { buildHappyKeywords, buildKeywords, extractItemName, isRelevant, isSingleHappyListing, isSingleItemListing } from '../../../lib/priceMatch'
+import { happyItemName } from '../../../lib/searchKeyword'
 import { TOP_GRADES } from '../../../lib/oldKuji'
+import { HAPPY_BRAND } from '../../../lib/otherKuji'
 
 // 'YYYY-MM-DD' に日数を足す（日付だけを扱うのでUTCで計算してよい）
 function addDays(date: string, days: number): string {
@@ -32,6 +34,8 @@ const STALE_BATCH_SIZE = 15           // ⑥の1日あたりの件数（約115�
 const CONCURRENCY = 5           // 並列リクエスト数
 const YAHOO_TIMEOUT_MS = 10_000  // 計算ページの取り直し（app/api/market-price）と同じ
 const YAHOO_STOP_AFTER_ERRORS = 10 // 取りに行けない（HTTPのエラー・時間切れなど）が続いたら、その夜はヤフオクに行くのをやめる
+const HAPPY_MID_BATCH_SIZE = 10  // ⑦ Happyくじの発売8〜30日の毎日ローテーション件数（月に1〜2本×約11賞なので、3〜4日で一巡）
+const HAPPY_OLD_BATCH_SIZE = 25  // ⑦ Happyくじの発売31〜90日の土曜ローテーション件数（12/27 で約50賞。2回の土曜で一巡）
 
 // ─── ユーティリティ ──────────────────────────────────────────────────────────
 
@@ -70,7 +74,8 @@ function recordError(run: YahooRun, reason: string): AuctionResult {
   return { kind: 'error', reason }
 }
 
-async function fetchAuctionMedian(keyword: string, target: { grade: string; itemName: string }, run: YahooRun): Promise<AuctionResult> {
+// accept：その出品を相場に入れるか（一番くじは isSingleItemListing、Happyくじは isSingleHappyListing）
+async function fetchAuctionMedian(keyword: string, accept: (title: string) => boolean, run: YahooRun): Promise<AuctionResult> {
   if (run.stopped) {
     run.skipped++
     return { kind: 'error', reason: 'skipped' }
@@ -101,7 +106,7 @@ async function fetchAuctionMedian(keyword: string, target: { grade: string; item
     const prices: number[] = []
     for (const item of items) {
       const title = item.title ?? ''
-      if (item.price && PRICE_MIN <= item.price && item.price <= PRICE_MAX && isRelevant(keyword, title) && isSingleItemListing(title, target.grade, target.itemName)) {
+      if (item.price && PRICE_MIN <= item.price && item.price <= PRICE_MAX && isRelevant(keyword, title) && accept(title)) {
         prices.push(item.price)
       }
     }
@@ -130,12 +135,14 @@ async function processPrize(
 ): Promise<ProcessResult> {
   const kujiTitle = kujiTitleMap[prize.kuji_id] ?? ''
   const keywords = buildKeywords(prize.name, kujiTitle, prize.grade)
-  const target = { grade: prize.grade ?? '', itemName: extractItemName(prize.name) }
+  const grade = prize.grade ?? ''
+  const itemName = extractItemName(prize.name)
+  const accept = (title: string) => isSingleItemListing(title, grade, itemName)
 
   let currentPrice: number | null = null
   let fetchFailed = false
   for (const kw of keywords) {
-    const result = await fetchAuctionMedian(kw, target, run)
+    const result = await fetchAuctionMedian(kw, accept, run)
     if (result.kind === 'ok') { currentPrice = result.price; break }
     if (result.kind === 'error') fetchFailed = true
   }
@@ -180,6 +187,44 @@ async function processPrize(
   }
 
   return { status: peakUpdated ? 'updated_peak' : 'recorded', historyError: historyError?.message ?? null }
+}
+
+// ─── Happyくじの1つの賞（2026-12-27） ────────────────────────────────────────
+// 一番くじの processPrize と同じ流れ。書くのは other_prizes の相場の3つの列だけ
+// （最高値の列と price_history は一番くじの表にしか無い。相場の上げ下げを出すときに足す）。
+
+type HappyPrize = { id: number; name: string; grade: string; other_kuji_id: number }
+
+async function processHappyPrize(prize: HappyPrize, titleMap: Record<number, string>, nowIso: string, run: YahooRun): Promise<'recorded' | 'no_data' | 'fetch_error'> {
+  const keywords = buildHappyKeywords(prize.name, titleMap[prize.other_kuji_id] ?? '', prize.grade)
+  const itemName = happyItemName(prize.name)
+  const accept = (title: string) => isSingleHappyListing(title, prize.grade, itemName)
+
+  let currentPrice: number | null = null
+  let fetchFailed = false
+  for (const kw of keywords) {
+    const result = await fetchAuctionMedian(kw, accept, run)
+    if (result.kind === 'ok') { currentPrice = result.price; break }
+    if (result.kind === 'error') fetchFailed = true
+  }
+  // 取りに行けなかったときは何も書かない・合う出品が無かったときは「試した時刻」だけ書く（processPrize と同じ理由）
+  if (currentPrice === null && fetchFailed) return 'fetch_error'
+  if (currentPrice === null) {
+    await supabase.from('other_prizes').update({ auction_price_checked_at: nowIso }).eq('id', prize.id)
+    return 'no_data'
+  }
+  await supabase
+    .from('other_prizes')
+    .update({ auction_price: currentPrice, auction_price_updated_at: nowIso, auction_price_checked_at: nowIso })
+    .eq('id', prize.id)
+  return 'recorded'
+}
+
+async function processHappyBatch(prizes: HappyPrize[], titleMap: Record<number, string>, nowIso: string, run: YahooRun): Promise<number> {
+  for (let i = 0; i < prizes.length; i += CONCURRENCY) {
+    await Promise.allSettled(prizes.slice(i, i + CONCURRENCY).map(p => processHappyPrize(p, titleMap, nowIso, run)))
+  }
+  return prizes.length
 }
 
 // ─── 並列バッチ処理 ──────────────────────────────────────────────────────────
@@ -254,7 +299,7 @@ export async function GET(req: Request) {
   const day30Str = addDays(todayStr, -30)
   const day90Str = addDays(todayStr, -90)
 
-  const stats = { newKuji: 0, midKuji: 0, oldKuji: 0, resaleOriginal: 0, popularOld: 0, staleTop: 0, peakUpdated: 0, historyErrors: 0 }
+  const stats = { newKuji: 0, midKuji: 0, oldKuji: 0, resaleOriginal: 0, popularOld: 0, staleTop: 0, happy: 0, peakUpdated: 0, historyErrors: 0 }
   let firstHistoryError: string | null = null
   const yahoo = newYahooRun()
 
@@ -488,6 +533,39 @@ export async function GET(req: Request) {
     }
   }
 
+  // ── ⑦ Happyくじ（2026-12-27） ─────────────────────────────────────────────
+  // 一番くじの①〜③と同じ間隔：発売7日以内は毎日すべての賞、8〜30日は毎日ローテーション、31〜90日は土曜にローテーション。
+  // 発売から90日を過ぎたくじは取らない。相場が付くと古いページも検索に出る条件を満たす（app/lib/otherKuji.ts の isIndexable）ので、
+  // 古いくじの相場は、Happyくじの検索に出す条件を決めてから足す。発売前のくじは取らない（①のコメントの理由と同じ）。
+  const { data: happyKuji } = await supabase
+    .from('other_kuji')
+    .select('id, title, release_at')
+    .eq('brand', HAPPY_BRAND)
+    .gte('release_at', day90Str)
+    .lte('release_at', todayStr)
+  if (happyKuji?.length) {
+    const titleMap = Object.fromEntries(happyKuji.map(k => [k.id, k.title as string]))
+    const idsIn = (from: string, to: string | null) =>
+      happyKuji.filter(k => (k.release_at as string) >= from && (to == null || (k.release_at as string) < to)).map(k => k.id as number)
+    const groups: { ids: number[]; limit: number | null }[] = [
+      { ids: idsIn(day7Str, null), limit: null }, // 発売7日以内：すべての賞
+      { ids: idsIn(day30Str, day7Str), limit: HAPPY_MID_BATCH_SIZE },
+      ...(isSaturday ? [{ ids: idsIn(day90Str, day30Str), limit: HAPPY_OLD_BATCH_SIZE }] : []),
+    ]
+    for (const g of groups) {
+      if (g.ids.length === 0) continue
+      let q = supabase
+        .from('other_prizes')
+        .select('id, name, grade, other_kuji_id')
+        .in('other_kuji_id', g.ids)
+        .order('auction_price_checked_at', { ascending: true, nullsFirst: true })
+        .order('auction_price_updated_at', { ascending: true, nullsFirst: true })
+      if (g.limit != null) q = q.limit(g.limit)
+      const { data: happyPrizes } = await q
+      if (happyPrizes?.length) stats.happy += await processHappyBatch(happyPrizes as HappyPrize[], titleMap, nowIso, yahoo)
+    }
+  }
+
   if (stats.historyErrors > 0) {
     console.error(`price_historyへの書き込みが${stats.historyErrors}件失敗しました。例: ${firstHistoryError}`)
   }
@@ -517,6 +595,7 @@ export async function GET(req: Request) {
     resaleOriginalPrizes: stats.resaleOriginal,
     popularOldPrizes: stats.popularOld,
     staleTopPrizes: stats.staleTop,
+    happyPrizes: stats.happy,
     peakUpdated: stats.peakUpdated,
     historyErrors: stats.historyErrors,
     viewSnapshotted: viewSnapshot.snapshotted,

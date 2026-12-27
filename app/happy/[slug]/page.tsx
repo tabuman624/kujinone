@@ -3,10 +3,13 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { supabase } from '../../lib/supabase'
-import { jaFullDate, shortDate, todayJst, weekdayLabel } from '../../lib/jst'
+import { jaFullDate, jaMonthDay, shortDate, todayJst, weekdayLabel } from '../../lib/jst'
 import { OG_BASE, OG_IMAGE } from '../../lib/siteMeta'
 import { IP_NAMES } from '../../lib/ipGroups'
 import GradeTag from '../../components/GradeTag'
+import AffiliateAnchor from '../../components/AffiliateAnchor'
+import { mercariSearchUrl } from '../../lib/affiliate'
+import { buildHappyMercariPrizeKeyword, buildHappyTitleKeyword } from '../../lib/searchKeyword'
 import { CalendarLink } from '../../components/CalendarLink'
 import RelDays from '../../schedule/RelDays'
 import { happyGoogleHref, happyIcsHref } from '../../lib/ics'
@@ -20,8 +23,12 @@ import {
 // 相場は、ヤフオクで売れた値段（update-prices が other_prizes に入れる）。
 // 一番くじのくじページと同じにしていること（2026-12-27）：共有したときの画像はくじの画像、賞の一覧の構造化データ（ItemList）、
 // 賞がまだ無いときの題名・説明文・お知らせ、発売前の「発売日をカレンダーに」。
+// 発売後は、賞を押すとメルカリ、下に「くじ全体をお店で探す【PR】」（メルカリ・駿河屋・Yahoo!）。説明文に相場（どれも一番くじと同じ）。
+// 一番くじの賞の一覧の部品（PrizeBoard）は使わない。注目の数を賞の番号で数えていて、Happyくじの賞の番号は一番くじと重なるため。
 // revalidate を1日にしている理由は app/api/cron/revalidate-changed/route.ts を参照（変わったくじはそこで作り直す）。
 export const revalidate = 86400
+// 発売から1週間は相場を毎日取っているので、まだ無ければ「集計中」と出す（一番くじの PENDING_MARKET_DAYS と同じ）
+const PENDING_MARKET_DAYS = 7
 // 新しいくじは毎日の取り込みで増えるので、知らない slug も初めて開かれたときに作る（無ければ 404）
 export const dynamicParams = true
 
@@ -64,9 +71,17 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
   const when = kuji.release_at ? `${jaFullDate(kuji.release_at)}発売${upcoming ? '予定' : ''}` : '発売日未定'
   const top = prizes.find(p => p.grade === 'A賞')
-  const last = prizes.find(p => /^last/i.test(p.grade))
+  const last = prizes.find(p => /^l(ast|@st)賞$/i.test(p.grade))
   const storesText = kuji.stores.length > 0 ? `買える店：${kuji.stores.slice(0, 3).join('、')}${kuji.stores.length > 3 ? 'など' : ''}。` : ''
-  const description = hasPrizes
+  // 相場があるときは、一番くじの説明文と同じく「A賞の中古相場は約◯円、Last賞は約◯円（M/D時点）」から始める。
+  // A賞に相場が無いときは、相場のある最初の賞にする
+  const priceItems = [[top, ...prizes].find(p => p && freshAuction(p, today) != null), last]
+    .filter((p): p is (typeof prizes)[number] => !!p && freshAuction(p, today) != null)
+    .filter((p, i, arr) => arr.findIndex(q => q.id === p.id) === i)
+  const priceLatest = priceItems.map(p => p.auction_price_updated_at!).sort().at(-1)
+  const description = priceItems.length > 0 && priceLatest
+    ? `${name}の${priceItems.map((p, i) => `${p.grade}${i === 0 ? 'の中古相場' : ''}は約${freshAuction(p, today)!.toLocaleString()}円`).join('、')}（${jaMonthDay(priceLatest.slice(0, 10))}時点、ヤフオクの落札）。賞の一覧と、${kuji.release_at ? `${jaFullDate(kuji.release_at)}発売・` : ''}${kuji.price ? `1回${kuji.price}円・` : ''}買える店も載せています。`
+    : hasPrizes
     ? [
         `${name}（${when}${kuji.price ? `・1回${kuji.price}円` : ''}）の賞の一覧です。`,
         top ? `A賞は${top.name}` : '',
@@ -103,6 +118,16 @@ export default async function HappyKujiPage({ params }: { params: Promise<{ slug
   const hasPrice = priced.some(p => p.price != null)
   const ipSlug = ipSlugForSeries(kuji.series)
   const ipName = ipSlug ? IP_NAMES[ipSlug] : null
+  const pendingNote = released && !hasPrice && (Date.parse(today) - Date.parse(kuji.release_at!)) / 86_400_000 <= PENDING_MARKET_DAYS
+  // 発売後は、賞を押すとメルカリで探せる（一番くじの賞の一覧と同じ。link_label も同じ形）
+  const prizeHref = (p: { grade: string; name: string }) =>
+    released ? mercariSearchUrl(buildHappyMercariPrizeKeyword(kuji.title, p.grade, p.name)) : null
+  const searchKeyword = buildHappyTitleKeyword(kuji.title)
+  const marketLinks = [
+    { label: 'メルカリ', href: mercariSearchUrl(searchKeyword), event: `相場まとめ_メルカリ_${kuji.title}` },
+    { label: '駿河屋', href: `https://affiliate.suruga-ya.jp/modules/af/af_jump.php?user_id=5303&goods_url=https%3A%2F%2Fwww.suruga-ya.jp%2Fsearch%3Fsearch_word%3D${encodeURIComponent(searchKeyword)}`, event: `駿河屋で相場を見る【PR】_${kuji.title}` },
+    { label: 'Yahoo!', href: `https://af.moshimo.com/af/c/click?a_id=5570999&p_id=1225&pc_id=1925&pl_id=18502&url=${encodeURIComponent(`https://shopping.yahoo.co.jp/search?p=${encodeURIComponent(searchKeyword)}`)}`, event: `Yahoo!ショッピングで見る【PR】_${kuji.title}` },
+  ]
   const sameSeries = kuji.series
     ? (await listHappyKuji({ series: [kuji.series] })).filter(k => k.id !== kuji.id).slice(0, 5)
     : []
@@ -236,16 +261,30 @@ export default async function HappyKujiPage({ params }: { params: Promise<{ slug
                   ) : (
                     <span aria-hidden="true" className="w-11 h-11 flex-shrink-0 rounded-md bg-thumb" />
                   )}
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-1.5">
-                      <GradeTag grade={p.grade} />
-                      {p.kinds > 1 && <span className="text-[11px] text-ink-2">全{p.kinds}種</span>}
-                    </div>
-                    <p className="mt-1 font-maru font-bold text-sm leading-snug truncate">{p.name}</p>
-                  </div>
-                  {p.price != null && (
-                    <span className="flex-shrink-0 font-maru font-black text-[15px] tabular-nums">¥{p.price.toLocaleString()}</span>
-                  )}
+                  {(() => {
+                    const inner = (
+                      <>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-1.5">
+                            <GradeTag grade={p.grade} />
+                            {p.kinds > 1 && <span className="text-[11px] text-ink-2">全{p.kinds}種</span>}
+                          </div>
+                          <p className="mt-1 font-maru font-bold text-sm leading-snug truncate">{p.name}</p>
+                        </div>
+                        {p.price != null && (
+                          <span className="flex-shrink-0 font-maru font-black text-[15px] tabular-nums">¥{p.price.toLocaleString()}</span>
+                        )}
+                      </>
+                    )
+                    const href = prizeHref(p)
+                    return href ? (
+                      <AffiliateAnchor href={href} eventLabel={`相場まとめ_賞_メルカリ_${kuji.title}`} className="flex-1 min-w-0 flex items-center gap-3 min-h-11 text-sumi hover:text-shu-ink">
+                        {inner}
+                      </AffiliateAnchor>
+                    ) : (
+                      <div className="flex-1 min-w-0 flex items-center gap-3">{inner}</div>
+                    )
+                  })()}
                 </li>
               ))}
             </ul>
@@ -254,8 +293,23 @@ export default async function HappyKujiPage({ params }: { params: Promise<{ slug
                 ? '相場は、発売のあとに出します。ヤフオクで売れた値段です。'
                 : hasPrice
                   ? '相場は、ヤフオクで売れた値段（直近60日に取れたもの）です。'
-                  : '相場は、まだありません。'}
+                  : pendingNote
+                    ? '相場は集計中です。'
+                    : '相場は、まだありません。'}
+              {released && <><br />賞を押すとメルカリで探せます【PR】</>}
             </p>
+            {released && (
+              <div className="border-t border-rule px-3 pt-2.5 pb-3">
+                <p className="mb-2 text-xs font-bold text-ink-2">くじ全体をお店で探す【PR】</p>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {marketLinks.map(l => (
+                    <AffiliateAnchor key={l.label} href={l.href} eventLabel={l.event} className="flex items-center justify-center h-11 rounded-md bg-ground text-[13px] font-bold text-sumi hover:text-shu-ink">
+                      {l.label}
+                    </AffiliateAnchor>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         </section>
       )}
