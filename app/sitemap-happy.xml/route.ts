@@ -26,7 +26,11 @@ export async function GET() {
     })
     .map(k => ({
       url: `${BASE}/happy/${k.slug}`,
-      lastModified: k.updated_at as string,
+      // くじの行の更新と、賞の相場を取った日の新しい方（sitemap-kuji.xml と同じ、2026-12-28）
+      lastModified: new Date(Math.max(
+        Date.parse(k.updated_at as string),
+        ...(k.other_prizes ?? []).map(p => (p.auction_price_updated_at ? Date.parse(p.auction_price_updated_at) : 0)),
+      )),
       changeFrequency: 'weekly' as const,
       priority: 0.6,
     }))

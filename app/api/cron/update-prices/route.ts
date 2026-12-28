@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { resaleBaseTitle } from '../../../lib/resale'
 import { todayJst, weekdayOf } from '../../../lib/jst'
-import { buildHappyKeywords, buildKeywords, extractItemName, isRelevant, isSingleHappyListing, isSingleItemListing } from '../../../lib/priceMatch'
+import { buildHappyKeywords, buildKeywords, extractItemName, happyKujiWords, isRelevant, isSingleHappyListing, isSingleItemListing } from '../../../lib/priceMatch'
 import { happyItemName } from '../../../lib/searchKeyword'
 import { TOP_GRADES } from '../../../lib/oldKuji'
 import { HAPPY_BRAND } from '../../../lib/otherKuji'
@@ -36,6 +36,9 @@ const YAHOO_TIMEOUT_MS = 10_000  // 計算ページの取り直し（app/api/mar
 const YAHOO_STOP_AFTER_ERRORS = 10 // 取りに行けない（HTTPのエラー・時間切れなど）が続いたら、その夜はヤフオクに行くのをやめる
 const HAPPY_MID_BATCH_SIZE = 10  // ⑦ Happyくじの発売8〜30日の毎日ローテーション件数（月に1〜2本×約11賞なので、3〜4日で一巡）
 const HAPPY_OLD_BATCH_SIZE = 25  // ⑦ Happyくじの発売31〜90日の土曜ローテーション件数（12/27 で約50賞。2回の土曜で一巡）
+const HAPPY_STALE_WITHIN_DAYS = 365 // ⑦ Happyくじは発売から1年まで相場を取り直す（app/lib/otherKuji.ts の isIndexable と合わせる）
+const HAPPY_STALE_INTERVAL_DAYS = 30 // ⑦ 発売91〜365日の賞を取り直す間隔（相場は60日で古い扱いになるので、その前に取り直す）
+const HAPPY_STALE_BATCH_SIZE = 6     // ⑦ 発売91〜365日の1日あたりの件数（12/28 で12本・130賞。月1〜2本ずつ増えて約150賞になっても、30日の間隔＋25日で一巡し、60日より前に取り直せる）
 
 // ─── ユーティリティ ──────────────────────────────────────────────────────────
 
@@ -195,10 +198,14 @@ async function processPrize(
 
 type HappyPrize = { id: number; name: string; grade: string; other_kuji_id: number }
 
-async function processHappyPrize(prize: HappyPrize, titleMap: Record<number, string>, nowIso: string, run: YahooRun): Promise<'recorded' | 'no_data' | 'fetch_error'> {
-  const keywords = buildHappyKeywords(prize.name, titleMap[prize.other_kuji_id] ?? '', prize.grade)
+// kujiMap：くじの名前と、出品の確かめに使うくじの名前の言葉（happyKujiWords）
+type HappyKujiInfo = { title: string; words: string[] }
+
+async function processHappyPrize(prize: HappyPrize, kujiMap: Record<number, HappyKujiInfo>, nowIso: string, run: YahooRun): Promise<'recorded' | 'no_data' | 'fetch_error'> {
+  const kuji = kujiMap[prize.other_kuji_id]
+  const keywords = buildHappyKeywords(prize.name, kuji?.title ?? '', prize.grade)
   const itemName = happyItemName(prize.name)
-  const accept = (title: string) => isSingleHappyListing(title, prize.grade, itemName)
+  const accept = (title: string) => isSingleHappyListing(title, prize.grade, itemName, kuji?.words ?? [])
 
   let currentPrice: number | null = null
   let fetchFailed = false
@@ -220,9 +227,9 @@ async function processHappyPrize(prize: HappyPrize, titleMap: Record<number, str
   return 'recorded'
 }
 
-async function processHappyBatch(prizes: HappyPrize[], titleMap: Record<number, string>, nowIso: string, run: YahooRun): Promise<number> {
+async function processHappyBatch(prizes: HappyPrize[], kujiMap: Record<number, HappyKujiInfo>, nowIso: string, run: YahooRun): Promise<number> {
   for (let i = 0; i < prizes.length; i += CONCURRENCY) {
-    await Promise.allSettled(prizes.slice(i, i + CONCURRENCY).map(p => processHappyPrize(p, titleMap, nowIso, run)))
+    await Promise.allSettled(prizes.slice(i, i + CONCURRENCY).map(p => processHappyPrize(p, kujiMap, nowIso, run)))
   }
   return prizes.length
 }
@@ -535,22 +542,27 @@ export async function GET(req: Request) {
 
   // ── ⑦ Happyくじ（2026-12-27） ─────────────────────────────────────────────
   // 一番くじの①〜③と同じ間隔：発売7日以内は毎日すべての賞、8〜30日は毎日ローテーション、31〜90日は土曜にローテーション。
-  // 発売から90日を過ぎたくじは取らない。相場が付くと古いページも検索に出る条件を満たす（app/lib/otherKuji.ts の isIndexable）ので、
-  // 古いくじの相場は、Happyくじの検索に出す条件を決めてから足す。発売前のくじは取らない（①のコメントの理由と同じ）。
+  // 発売91〜365日は、最後に試してから30日たった賞を毎日少しずつ取り直す（2026-12-28）。発売から90日を過ぎたくじは
+  // 相場があるときだけ検索に出す（app/lib/otherKuji.ts の isIndexable）ので、相場を古くしないため。
+  // 発売前のくじは取らない（①のコメントの理由と同じ）。
   const { data: happyKuji } = await supabase
     .from('other_kuji')
-    .select('id, title, release_at')
+    .select('id, title, series, release_at')
     .eq('brand', HAPPY_BRAND)
-    .gte('release_at', day90Str)
+    .gte('release_at', addDays(todayStr, -HAPPY_STALE_WITHIN_DAYS))
     .lte('release_at', todayStr)
   if (happyKuji?.length) {
-    const titleMap = Object.fromEntries(happyKuji.map(k => [k.id, k.title as string]))
+    const kujiMap: Record<number, HappyKujiInfo> = Object.fromEntries(
+      happyKuji.map(k => [k.id, { title: k.title as string, words: happyKujiWords(k.title as string, k.series as string | null) }]),
+    )
     const idsIn = (from: string, to: string | null) =>
       happyKuji.filter(k => (k.release_at as string) >= from && (to == null || (k.release_at as string) < to)).map(k => k.id as number)
-    const groups: { ids: number[]; limit: number | null }[] = [
+    const staleBefore = new Date(Date.now() - HAPPY_STALE_INTERVAL_DAYS * 86_400_000).toISOString()
+    const groups: { ids: number[]; limit: number | null; staleOnly?: boolean }[] = [
       { ids: idsIn(day7Str, null), limit: null }, // 発売7日以内：すべての賞
       { ids: idsIn(day30Str, day7Str), limit: HAPPY_MID_BATCH_SIZE },
       ...(isSaturday ? [{ ids: idsIn(day90Str, day30Str), limit: HAPPY_OLD_BATCH_SIZE }] : []),
+      { ids: idsIn(addDays(todayStr, -HAPPY_STALE_WITHIN_DAYS), day90Str), limit: HAPPY_STALE_BATCH_SIZE, staleOnly: true },
     ]
     for (const g of groups) {
       if (g.ids.length === 0) continue
@@ -560,9 +572,11 @@ export async function GET(req: Request) {
         .in('other_kuji_id', g.ids)
         .order('auction_price_checked_at', { ascending: true, nullsFirst: true })
         .order('auction_price_updated_at', { ascending: true, nullsFirst: true })
+      // 発売91〜365日：まだ試していない賞と、最後に試してから30日たった賞だけ
+      if (g.staleOnly) q = q.or(`auction_price_checked_at.is.null,auction_price_checked_at.lt.${staleBefore}`)
       if (g.limit != null) q = q.limit(g.limit)
       const { data: happyPrizes } = await q
-      if (happyPrizes?.length) stats.happy += await processHappyBatch(happyPrizes as HappyPrize[], titleMap, nowIso, yahoo)
+      if (happyPrizes?.length) stats.happy += await processHappyBatch(happyPrizes as HappyPrize[], kujiMap, nowIso, yahoo)
     }
   }
 

@@ -80,13 +80,64 @@ export function buildHappyKeywords(prizeName: string, kujiTitle: string, grade: 
 // 「ラスト」だけで見ると「イラスト」に当たるので、賞の形で見る。
 const HAPPY_LAST_RE = /last賞|l@st賞|ラスト賞|ラストワン/
 
+// 賞の名前の書き方の違い（「付き」と「付」、「SET」と「セット」）をそろえる
+function normalizeHappyItem(s: string): string {
+  return normalizeForMatch(s).replace(/set/g, 'セット').replace(/付き/g, '付')
+}
+
+// 賞の名前の2文字ずつの並びのうち、出品のタイトルに入っている割合（書き方が少し違っても合うように）
+function itemCoverage(item: string, title: string): number {
+  if (item.length < 2) return item && title.includes(item) ? 1 : 0
+  let hit = 0
+  for (let i = 0; i < item.length - 1; i++) if (title.includes(item.slice(i, i + 2))) hit++
+  return hit / (item.length - 1)
+}
+const HAPPY_ITEM_MIN_COVERAGE = 0.5
+const HAPPY_ITEM_MIN_COVERAGE_WITH_GRADE = 0.25 // 賞の記号が合っているときでも、賞の名前が少しは入っていること
+// 出品のタイトルの「Happyくじ」（空白は normalizeForMatch で消える。「ハッピーくじ」と書く人もいる）
+const HAPPY_BRAND_RE = /happyくじ|ハッピーくじ/
+
+// くじの名前の言葉で、どのくじの出品かを確かめる（2026-12-28）。
+// 「ポスター」「Tシャツ」のような賞は、どの Happyくじにもあるので、EWOKS の H賞 ポスターに
+// アベンジャーズの H賞 ポスターが入っていた。くじの名前に固有の言葉（EWOKS、ハロウィンなど）が出品に入っていることを見る。
+const HAPPY_STOP_WORDS = new Set(['and', 'the', 'characters', 'collection', 'vol', 'happy', 'くじ', 'アンド'])
+// 作品やメーカーの言葉。同じ作品の別のくじと区別できないので、くじの名前にほかの言葉が無いときだけ使う
+const HAPPY_BRAND_WORDS = new Set(['disney', 'ディズニー', 'sanrio', 'サンリオ', 'marvel', 'マーベル', 'pixar', 'ピクサー', 'star', 'wars'])
+// 出品では英語とカタカナのどちらで書かれることもある言葉
+const HAPPY_WORD_ALIASES: Record<string, string[]> = {
+  disney: ['ディズニー'], sanrio: ['サンリオ'], marvel: ['マーベル'], pixar: ['ピクサー'], stitch: ['スティッチ'],
+  halloween: ['ハロウィン'], ハロウィン: ['halloween'], ewoks: ['イウォーク'], zootopia: ['ズートピア'], ズートピア: ['zootopia'],
+  'spider-man': ['スパイダーマン', 'spiderman'], スパイダーマン: ['spider-man', 'spiderman'], 'spider-verse': ['スパイダーバース'],
+  tom: ['トム'], jerry: ['ジェリー'], holiday: ['ホリデー'], christmas: ['クリスマス'], クリスマス: ['christmas'],
+}
+
+/** くじの名前（と作品）から、出品の確かめに使う言葉を作る。作品の言葉（Disney など）は、ほかに言葉が無いときだけ使う */
+export function happyKujiWords(kujiTitle: string, series: string | null): string[] {
+  const seriesWords = new Set((series ?? '').normalize('NFKC').toLowerCase().split(/\s+/).filter(Boolean))
+  const words = happyTitleCore(kujiTitle)
+    .normalize('NFKC').toLowerCase().split(/\s+/)
+    .map(w => w.replace(/くじ\d*$/, '').replace(/\d+$/, '')) // 「オーナメントくじ2026」「halloween2026」
+    .filter(w => w.length >= 3 && !/^\d+$/.test(w) && !HAPPY_STOP_WORDS.has(w)) // 「on」「デイ」のような短い言葉はほかの出品にも入る
+  const own = words.filter(w => !seriesWords.has(w) && !HAPPY_BRAND_WORDS.has(w))
+  return [...new Set(own.length > 0 ? own : words)]
+}
+
+function hasKujiWord(title: string, words: string[]): boolean {
+  return words.some(w => itemCoverage(w, title) >= HAPPY_ITEM_MIN_COVERAGE || (HAPPY_WORD_ALIASES[w] ?? []).some(a => title.includes(a)))
+}
+
 // 目当ての賞を 1 つだけ売っている出品かどうか（isSingleItemListing の Happyくじ版）
-export function isSingleHappyListing(listingTitle: string, grade: string, itemName: string): boolean {
-  const title = normalizeForMatch(listingTitle)
+// kujiWords：happyKujiWords で作った、くじの名前の言葉。空なら確かめない
+export function isSingleHappyListing(listingTitle: string, grade: string, itemName: string, kujiWords: string[] = []): boolean {
+  const title = normalizeHappyItem(listingTitle)
   const target = normalizeForMatch(grade)
-  const item = normalizeForMatch(itemName)
+  const item = normalizeHappyItem(itemName)
   const targetIsLast = HAPPY_LAST_RE.test(target)
 
+  // Happyくじの出品だけ。同じキャラの別のくじ（「サンリオ当りくじ ポムポムプリン①ぬいぐるみA」、一番くじ）を拾わない（2026-12-28）
+  if (!HAPPY_BRAND_RE.test(title)) return false
+  // 同じ Happyくじの出品だけ（別の Happyくじの同じ名前の賞を拾わない）
+  if (kujiWords.length > 0 && !hasKujiWord(title, kujiWords)) return false
   // Last賞かどうかが合わない出品（A賞を探しているのに Last賞が入っている、など）は外す
   if (targetIsLast !== HAPPY_LAST_RE.test(title)) return false
   // ほかの賞の記号が入っている出品は、まとめ売りか別の賞
@@ -94,8 +145,14 @@ export function isSingleHappyListing(listingTitle: string, grade: string, itemNa
     if (targetIsLast && m[0] === 'ラストワン賞') continue
     if (m[0] !== target) return false
   }
+  // どの賞の出品かがわかるものだけ。賞の名前の大部分か、賞の記号（A賞・Last賞など）と賞の名前の一部が入っていること（2026-12-28）。
+  // くじの名前だけの出品（「Happyくじ『Sanrio characters PUNKS Party』」3,000円）が、ステッカーの賞の相場に入っていた。
+  // 賞の記号だけで賞の名前が無い出品は、別の Happyくじの同じ記号の賞のことがある（ディズニーとサンリオのハロウィンの「A賞」）
+  const hasGrade = targetIsLast || (happyListedGrade(grade) !== '' && title.includes(target))
+  const coverage = itemCoverage(item, title)
+  if (coverage < HAPPY_ITEM_MIN_COVERAGE && !(hasGrade && coverage >= HAPPY_ITEM_MIN_COVERAGE_WITH_GRADE)) return false
   // フィギュアの賞に、フィギュアでない出品を混ぜない
   if (item.includes('フィギュア') && !title.includes('フィギュア') && !title.includes('figure')) return false
-  // まとめ売りの言葉。賞の名前そのものに入っている言葉は見ない
+  // まとめ売りの言葉。賞の名前そのものに入っている言葉は見ない（「ステッカーSET」の賞なら「セット」は見ない）
   return BUNDLE_PATTERNS.every(re => re.test(item) || !re.test(title))
 }

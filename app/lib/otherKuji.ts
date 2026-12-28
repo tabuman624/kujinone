@@ -66,11 +66,12 @@ export function seriesForIp(ipSlug: string): string[] {
   return Object.entries(SERIES_TO_IP).filter(([, s]) => s === ipSlug).map(([name]) => name)
 }
 
-// 検索に出すくじ：これから発売・発売日が未定でない、発売から1年以内、または相場があるもの。
-// それより古く相場も無いページは中身が薄いので noindex にする（作品ページなどからは見られる）。
-// コア アップデート（2026-12）で落ちたあとなので、薄いページを一度に増やさないため。
+// 検索に出すくじ：これから発売（発売日が未定でない）、発売から90日以内、または相場があるもの。
+// それより古く相場も無いページは、公式の情報を写しただけで中身が薄いので noindex にする（作品ページなどからは見られる）。
+// 2026-12-28 に365日から90日にした。発売から91〜365日のくじは毎晩の取得（update-prices の ⑦）で月に1回相場を取り直すので、
+// 相場があれば検索に出し、ヤフオクに出品が無くて取れなければ外れる。90日以内は相場を毎日〜毎週取っている途中なので出す。
 // 発売済みなのに賞が0件のページも出さない（一番くじのくじページと同じ。発売前は賞が無くても出す）。
-export const INDEX_WITHIN_DAYS = 365
+export const INDEX_WITHIN_DAYS = 90
 export function isIndexable(
   k: Pick<OtherKuji, 'release_at'>,
   { hasPrice, hasPrizes }: { hasPrice: boolean; hasPrizes: boolean },

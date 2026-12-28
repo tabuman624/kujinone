@@ -130,6 +130,9 @@ def parse_goods(html, url):
             continue
         m = re.match(r"^(\S+?賞)\s*[：:]?\s*(.+)$", tit)
         grade, name = (m.group(1), m.group(2).strip()) if m else ("その他", tit)
+        # 「A賞 〜が抽選で10名様に当たる！」のような告知は賞ではない（マンダロリアンで2つ目のA賞として入っていた、2026-12-28）
+        if re.search(r"抽選で|名様に?当た", name):
+            continue
         key = (grade, name)
         if key in seen:  # Last賞は2回出てくる
             continue
