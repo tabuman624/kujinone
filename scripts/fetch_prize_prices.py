@@ -59,6 +59,15 @@ def get_unpriced_prizes():
     return res.json() if res.status_code == 200 else []
 
 
+def get_siblings(kuji_id: int, cache: dict) -> list:
+    """同じくじの賞の (等級, 賞の名前)。出品がどの賞のものかを確かめるのに使う（2026-12-28）"""
+    if kuji_id not in cache:
+        res = requests.get(f"{SUPABASE_URL}/rest/v1/prizes?kuji_id=eq.{kuji_id}&select=grade,name", headers=SB_HEADERS)
+        rows = res.json() if res.status_code == 200 else []
+        cache[kuji_id] = [(r.get("grade") or "", extract_item_name(r["name"])) for r in rows]
+    return cache[kuji_id]
+
+
 def update_market_price(prize_id: int, price: int) -> bool:
     from datetime import datetime, timezone
     res = requests.patch(
@@ -129,15 +138,75 @@ def normalize_for_match(text: str) -> str:
     return re.sub(r'\s+', '', unicodedata.normalize('NFKC', text).lower())
 
 
-def is_single_item_listing(listing_title: str, grade: str, item_name: str) -> bool:
+# 賞の名前の2文字ずつの並びのうち、出品のタイトルに入っている割合（2026-12-28）
+ITEM_MIN_COVERAGE = 0.5
+ITEM_MIN_COVERAGE_WITH_GRADE = 0.25
+SYMBOLS_RE = re.compile(r'[()［］\[\]「」『』【】〈〉・/&!?~〜:,.\'"#＊*_\-‐―]')
+
+
+def strip_symbols(text: str) -> str:
+    return SYMBOLS_RE.sub('', normalize_for_match(text))
+
+
+def item_coverage(item: str, title: str) -> float:
+    if len(item) < 2:
+        return 1.0 if item and item in title else 0.0
+    hit = sum(1 for i in range(len(item) - 1) if item[i:i + 2] in title)
+    return hit / (len(item) - 1)
+
+
+# フィギュアやぬいぐるみの型の名前。出品では「童磨 MASTERLISE」を「童磨 フィギュア」と書く人が多い
+FIGURE_LINE_RE = re.compile(r'masterlise|expiece|gracemaster|masterelive|revible|sofvics?|displayful|dioramiquemaster|monsterlise|gigant|megaimpact|bustisan|acllect|potepotte|plus|extra')
+
+
+def prize_coverage(item_name: str, listing_title: str) -> float:
+    """賞の名前のままと、型の名前を外した名前の、入っている割合の高い方"""
+    item = strip_symbols(item_name)
+    title = strip_symbols(listing_title)
+    core = FIGURE_LINE_RE.sub('', item)
+    return max(item_coverage(item, title), item_coverage(core, title) if len(core) >= 2 and core != item else 0.0)
+
+
+# くじの番号（「Part7」「vol.2」「第2弾」）
+KUJI_NUMBER_RE = re.compile(r'(?<![a-z])(?:part|vol)\.?\s*(\d+)|第?\s*(\d+)\s*弾')
+
+
+def kuji_numbers(text: str) -> list:
+    return [str(int(m.group(1) or m.group(2))) for m in KUJI_NUMBER_RE.finditer(unicodedata.normalize('NFKC', text).lower())]
+
+
+def listed_grades(listing_title: str) -> list:
+    """出品のタイトルにある賞の記号。空白を消す前に探す（消すと「ANNIVERSARY E賞」が「anniversarye賞」になる）"""
+    return [m.group(0) for m in GRADE_PATTERN.finditer(unicodedata.normalize('NFKC', listing_title).lower())]
+
+
+def is_single_item_listing(listing_title: str, grade: str, item_name: str, siblings=None, kuji_title: str = '') -> bool:
+    """siblings：同じくじの賞の (等級, 賞の名前) の一覧。kuji_title：くじの名前"""
     title = normalize_for_match(listing_title)
     target = normalize_for_match(grade or '')
     item = normalize_for_match(item_name)
     # ほかの賞の記号が入っている出品は、まとめ売りか別の賞
-    if any(m.group(0) != target for m in GRADE_PATTERN.finditer(title)):
+    grades = listed_grades(listing_title)
+    if any(g != target for g in grades):
         return False
+    # くじの番号がちがう出品は、同じ作品の別の弾
+    own = kuji_numbers(kuji_title)
+    if own:
+        listed = kuji_numbers(listing_title)
+        if listed and not any(n in own for n in listed):
+            return False
     # ラストワン賞は上の賞の色違いのことが多いので、「ラストワン」の有無で分ける
-    if ('ラストワン' in target) != ('ラストワン' in title):
+    target_is_last = 'ラストワン' in target
+    if target_is_last != ('ラストワン' in title):
+        return False
+    # どの賞の出品かがわかるものだけ。賞の名前の半分以上か、賞の記号と賞の名前の4分の1以上（2026-12-28）
+    has_grade = target != '' and target in grades
+    coverage = prize_coverage(item_name, listing_title)
+    if coverage < ITEM_MIN_COVERAGE and not (has_grade and coverage >= ITEM_MIN_COVERAGE_WITH_GRADE):
+        return False
+    # 等級の書いていない出品は、同じくじのほかの賞の方がよく合うなら外す（ラストワン賞どうし・それ以外どうしでくらべる）
+    if not has_grade and any(('ラストワン' in normalize_for_match(g)) == target_is_last and prize_coverage(n, listing_title) > coverage
+                             for g, n in (siblings or [])):
         return False
     # フィギュアの賞に、フィギュアでない出品を混ぜない
     if 'フィギュア' in item and 'フィギュア' not in title and 'figure' not in title:
@@ -148,7 +217,7 @@ def is_single_item_listing(listing_title: str, grade: str, item_name: str) -> bo
 
 # ─── 駿河屋スクレイピング ────────────────────────────────────────────────────
 
-def fetch_surugaya_price(keyword: str, grade: str, item_name: str) -> Optional[int]:
+def fetch_surugaya_price(keyword: str, grade: str, item_name: str, ctx: dict) -> Optional[int]:
     """
     駿河屋の検索結果から関連商品の最安値を返す。
     - 全結果の中からタイトルが関連しているものだけ価格を拾う
@@ -171,7 +240,7 @@ def fetch_surugaya_price(keyword: str, grade: str, item_name: str) -> Optional[i
             if not title_el:
                 continue
             result_title = title_el.get_text(strip=True)
-            if not is_relevant(keyword, result_title) or not is_single_item_listing(result_title, grade, item_name):
+            if not is_relevant(keyword, result_title) or not is_single_item_listing(result_title, grade, item_name, **ctx):
                 continue  # 関連しない商品・まとめ売りはスキップ
 
             # 価格取得（class に "price" を含む要素）
@@ -193,7 +262,7 @@ def fetch_surugaya_price(keyword: str, grade: str, item_name: str) -> Optional[i
 
 # ─── Yahoo! ショッピング API ─────────────────────────────────────────────────
 
-def fetch_yahoo_price(keyword: str, grade: str, item_name: str) -> Optional[int]:
+def fetch_yahoo_price(keyword: str, grade: str, item_name: str, ctx: dict) -> Optional[int]:
     """
     Yahoo! ショッピング API で価格を取得する（YAHOO_APP_ID が必要）。
     安い順の最初の 1 件だと、同じキャラの安いグッズを拾って低く出る（2026-11-28、To LOVEる A賞 1,180 円）。
@@ -219,7 +288,7 @@ def fetch_yahoo_price(keyword: str, grade: str, item_name: str) -> Optional[int]
         for hit in data.get("hits", []):
             price = hit.get("price")
             name = hit.get("name", "")
-            if price and PRICE_MIN <= price <= PRICE_MAX and is_relevant(keyword, name) and is_single_item_listing(name, grade, item_name):
+            if price and PRICE_MIN <= price <= PRICE_MAX and is_relevant(keyword, name) and is_single_item_listing(name, grade, item_name, **ctx):
                 prices.append(price)
         return int(median(prices)) if prices else None
     except Exception as e:
@@ -241,21 +310,23 @@ def main():
     updated = 0
     skipped = 0
     yahoo_used = 0
+    sibling_cache = {}
 
     for prize in prizes:
         kuji_title = kuji_titles.get(prize["kuji_id"], "")
         grade = prize.get("grade") or ""
         item_name = extract_item_name(prize["name"])
         keyword = build_search_keyword(prize["name"], kuji_title, grade)
+        ctx = {"siblings": get_siblings(prize["kuji_id"], sibling_cache), "kuji_title": kuji_title}
 
         # ① 駿河屋
-        price = fetch_surugaya_price(keyword, grade, item_name)
+        price = fetch_surugaya_price(keyword, grade, item_name, ctx)
         source = "駿河屋"
 
         # ② Yahoo フォールバック
         if price is None and YAHOO_APP_ID:
             time.sleep(0.5)
-            price = fetch_yahoo_price(keyword, grade, item_name)
+            price = fetch_yahoo_price(keyword, grade, item_name, ctx)
             if price:
                 source = "Yahoo"
                 yahoo_used += 1

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { todayJst } from '../../lib/jst'
-import { buildKeywords, extractItemName, isRelevant, isSingleItemListing } from '../../lib/priceMatch'
+import { buildKeywords, extractItemName, isRelevant, isSingleItemListing, type ListingContext } from '../../lib/priceMatch'
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -16,7 +16,8 @@ const PRICE_MAX = 200_000
 
 // ─── Yahoo! ショッピング API（安定価格） ────────────────────────────────────
 
-type Target = { grade: string; itemName: string }
+// ctx：同じくじの賞とくじの名前（出品がどの賞・どの弾のものかを確かめる。2026-12-28）
+type Target = { grade: string; itemName: string; ctx: ListingContext }
 
 // 安い順の 10 件だと、同じキャラの安いグッズばかりが残って販売価格が低く出る（2026-11-28、To LOVEる A賞 1,180 円）。
 // おすすめ順の 20 件から、目当ての賞を 1 つだけ売っている出品の中央値を取る。
@@ -39,7 +40,7 @@ async function fetchYahooShoppingPrice(keyword: string, target: Target): Promise
     for (const hit of data.hits ?? []) {
       const price = hit.price
       const name = hit.name ?? ''
-      if (price && PRICE_MIN <= price && price <= PRICE_MAX && isRelevant(keyword, name) && isSingleItemListing(name, target.grade, target.itemName)) {
+      if (price && PRICE_MIN <= price && price <= PRICE_MAX && isRelevant(keyword, name) && isSingleItemListing(name, target.grade, target.itemName, target.ctx)) {
         prices.push(price)
       }
     }
@@ -89,7 +90,7 @@ async function fetchYahooAuctionClosedRange(keyword: string, target: Target): Pr
     for (const item of items) {
       const price = item.price
       const title = item.title ?? ''
-      if (price && PRICE_MIN <= price && price <= PRICE_MAX && isRelevant(keyword, title) && isSingleItemListing(title, target.grade, target.itemName)) {
+      if (price && PRICE_MIN <= price && price <= PRICE_MAX && isRelevant(keyword, title) && isSingleItemListing(title, target.grade, target.itemName, target.ctx)) {
         prices.push(price)
       }
     }
@@ -160,6 +161,7 @@ export async function GET(req: NextRequest) {
     .order('sort_order')
 
   if (!prizes) return NextResponse.json({ prices: [] })
+  const ctx: ListingContext = { siblings: prizes.map(p => ({ grade: p.grade ?? '', itemName: extractItemName(p.name) })), kujiTitle }
 
   // *_checked_at は最後に取りに行った時刻（取れなかったときも書く）、*_updated_at は値が取れた時刻。
   // 6 時間以内に両方とも取りに行っていれば、取れなかった賞も含めて取り直さずに返す（開くたびにヤフオクへ行かないため）。
@@ -186,7 +188,7 @@ export async function GET(req: NextRequest) {
   const results = await Promise.allSettled(
     prizes.map(async prize => {
       const keywords = buildKeywords(prize.name, kujiTitle, prize.grade)
-      const target = { grade: prize.grade ?? '', itemName: extractItemName(prize.name) }
+      const target = { grade: prize.grade ?? '', itemName: extractItemName(prize.name), ctx }
 
       const stableNeedsUpdate = !triedRecently(prize.market_price_checked_at, prize.market_price_updated_at)
       const auctionNeedsUpdate = !triedRecently(prize.auction_price_checked_at, prize.auction_price_updated_at)

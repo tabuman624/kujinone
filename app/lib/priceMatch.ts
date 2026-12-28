@@ -45,20 +45,79 @@ const BUNDLE_PATTERNS = [
   /(?:[2-9]|\d{2,})(?:種|点|個|体)/, /\+/, /×\d/,
 ]
 
+// 賞の名前の2文字ずつの並びのうち、出品のタイトルに入っている割合（書き方が少し違っても合うように）
+function itemCoverage(item: string, title: string): number {
+  if (item.length < 2) return item && title.includes(item) ? 1 : 0
+  let hit = 0
+  for (let i = 0; i < item.length - 1; i++) if (title.includes(item.slice(i, i + 2))) hit++
+  return hit / (item.length - 1)
+}
+// 出品に、賞の名前の半分以上か、賞の記号（A賞など）と賞の名前の4分の1以上が入っていること（2026-12-28）
+const ITEM_MIN_COVERAGE = 0.5
+const ITEM_MIN_COVERAGE_WITH_GRADE = 0.25
+
+// 記号を外す（「アル（ドレス） フィギュア 1/7」と「アル ドレス フィギュア」を同じように見る）
+function stripSymbols(s: string): string {
+  return normalizeForMatch(s).replace(/[()［］[\]「」『』【】〈〉・/&!?~〜:,.'"#＊*_\-‐―]/g, '')
+}
+// フィギュアやぬいぐるみの型の名前。出品では「童磨 MASTERLISE」を「童磨 フィギュア」と書く人が多い（2026-12-28）
+const FIGURE_LINE_RE = /masterlise|expiece|gracemaster|masterelive|revible|sofvics?|displayful|dioramiquemaster|monsterlise|gigant|megaimpact|bustisan|acllect|potepotte|plus|extra/g
+// 賞の名前のままと、型の名前を外した名前の、入っている割合の高い方
+function prizeCoverage(itemName: string, listingTitle: string): number {
+  const item = stripSymbols(itemName)
+  const title = stripSymbols(listingTitle)
+  const core = item.replace(FIGURE_LINE_RE, '')
+  return Math.max(itemCoverage(item, title), core.length >= 2 && core !== item ? itemCoverage(core, title) : 0)
+}
+
 // 目当ての賞を 1 つだけ売っている出品かどうか。
 // 11/28 に検索を再現して、まとめ売り（「A賞 マルチクロス B賞 金色の闇 フィギュア」「… 他多数」「… 3種」）が
 // 中央値を押し上げ、フィギュアの賞の販売価格に同じキャラの安いグッズが入っていたのを確かめた（MEASUREMENT_PLAN.md）。
-export function isSingleItemListing(listingTitle: string, grade: string, itemName: string): boolean {
+// 出品のタイトルにある賞の記号。空白を消す前に探す（消してからだと「ANNIVERSARY E賞」が「anniversarye賞」になり、E賞と読めない。2026-12-28）
+function listedGrades(listingTitle: string): string[] {
+  return [...listingTitle.normalize('NFKC').toLowerCase().matchAll(GRADE_PATTERN)].map(m => m[0])
+}
+
+// くじの番号（「Part7」「vol.2」「第2弾」）。同じ作品の別の弾の出品を外すのに使う
+const KUJI_NUMBER_RE = /(?<![a-z])(?:part|vol)\.?\s*(\d+)|第?\s*(\d+)\s*弾/g
+function kujiNumbers(s: string): string[] {
+  return [...s.normalize('NFKC').toLowerCase().matchAll(KUJI_NUMBER_RE)].map(m => String(Number(m[1] ?? m[2])))
+}
+
+export type SiblingPrize = { grade: string; itemName: string }
+// siblings：同じくじの賞（等級と賞の名前。目当ての賞が入っていてもよい）。渡すと、ほかの賞の方がよく合う出品を外す
+// kujiTitle：くじの名前。渡すと、くじの番号（Part7 など）とちがう番号の出品を外す
+export type ListingContext = { siblings?: SiblingPrize[]; kujiTitle?: string }
+
+export function isSingleItemListing(listingTitle: string, grade: string, itemName: string, ctx: ListingContext = {}): boolean {
+  const { siblings = [], kujiTitle = '' } = ctx
   const title = normalizeForMatch(listingTitle)
   const target = normalizeForMatch(grade)
   const item = normalizeForMatch(itemName)
 
   // ほかの賞の記号が入っている出品は、まとめ売りか別の賞
-  for (const m of title.matchAll(GRADE_PATTERN)) {
-    if (m[0] !== target) return false
+  const grades = listedGrades(listingTitle)
+  if (grades.some(g => g !== target)) return false
+  // くじの番号がちがう出品は、同じ作品の別の弾（Part7 のくじに Part4 の同じ名前の賞、vol.2 に vol.1。2026-12-28）
+  const ownNumbers = kujiNumbers(kujiTitle)
+  if (ownNumbers.length > 0) {
+    const listed = kujiNumbers(listingTitle)
+    if (listed.length > 0 && !listed.some(n => ownNumbers.includes(n))) return false
   }
   // ラストワン賞は上の賞の色違いのことが多いので、「ラストワン」の有無で分ける
-  if (target.includes('ラストワン') !== title.includes('ラストワン')) return false
+  const targetIsLast = target.includes('ラストワン')
+  if (targetIsLast !== title.includes('ラストワン')) return false
+  // どの賞の出品かがわかるものだけ（2026-12-28）。ヤフオクは合う出品が少ないと似た出品を混ぜて返すので、
+  // 「一番くじ」と「ラストワン賞」だけが合う別のくじの出品（ホイッピ＆ラッピのラストワン賞に、ちいかわ・クレヨンしんちゃんのラストワン賞）や、
+  // くじの名前だけの出品が入っていた
+  const hasGrade = target !== '' && grades.includes(target)
+  const coverage = prizeCoverage(itemName, listingTitle)
+  if (coverage < ITEM_MIN_COVERAGE && !(hasGrade && coverage >= ITEM_MIN_COVERAGE_WITH_GRADE)) return false
+  // 等級の書いていない出品は、同じくじのほかの賞の方がよく合うなら外す（2026-12-28）。
+  // 「A賞 五条悟 フィギュア」に「夏油傑 フィギュア」、「シンオウ地方 旅立ちの3匹」に「ホウエン地方 旅立ちの3匹」が入っていた。
+  // ラストワン賞は上の賞と名前が似ているので、ラストワン賞どうし・それ以外どうしでくらべる
+  if (!hasGrade && siblings.some(s => normalizeForMatch(s.grade).includes('ラストワン') === targetIsLast
+    && prizeCoverage(s.itemName, listingTitle) > coverage)) return false
   // フィギュアの賞に、フィギュアでない出品（同じキャラのグッズなど）を混ぜない
   if (item.includes('フィギュア') && !title.includes('フィギュア') && !title.includes('figure')) return false
   // まとめ売りの言葉。賞の名前そのものに入っている言葉（例：「缶バッジ＆フォトカードセット」）は見ない
@@ -85,15 +144,8 @@ function normalizeHappyItem(s: string): string {
   return normalizeForMatch(s).replace(/set/g, 'セット').replace(/付き/g, '付')
 }
 
-// 賞の名前の2文字ずつの並びのうち、出品のタイトルに入っている割合（書き方が少し違っても合うように）
-function itemCoverage(item: string, title: string): number {
-  if (item.length < 2) return item && title.includes(item) ? 1 : 0
-  let hit = 0
-  for (let i = 0; i < item.length - 1; i++) if (title.includes(item.slice(i, i + 2))) hit++
-  return hit / (item.length - 1)
-}
-const HAPPY_ITEM_MIN_COVERAGE = 0.5
-const HAPPY_ITEM_MIN_COVERAGE_WITH_GRADE = 0.25 // 賞の記号が合っているときでも、賞の名前が少しは入っていること
+const HAPPY_ITEM_MIN_COVERAGE = ITEM_MIN_COVERAGE
+const HAPPY_ITEM_MIN_COVERAGE_WITH_GRADE = ITEM_MIN_COVERAGE_WITH_GRADE // 賞の記号が合っているときでも、賞の名前が少しは入っていること
 // 出品のタイトルの「Happyくじ」（空白は normalizeForMatch で消える。「ハッピーくじ」と書く人もいる）
 const HAPPY_BRAND_RE = /happyくじ|ハッピーくじ/
 
@@ -141,9 +193,9 @@ export function isSingleHappyListing(listingTitle: string, grade: string, itemNa
   // Last賞かどうかが合わない出品（A賞を探しているのに Last賞が入っている、など）は外す
   if (targetIsLast !== HAPPY_LAST_RE.test(title)) return false
   // ほかの賞の記号が入っている出品は、まとめ売りか別の賞
-  for (const m of title.matchAll(GRADE_PATTERN)) {
-    if (targetIsLast && m[0] === 'ラストワン賞') continue
-    if (m[0] !== target) return false
+  for (const g of listedGrades(listingTitle)) {
+    if (targetIsLast && g === 'ラストワン賞') continue
+    if (g !== target) return false
   }
   // どの賞の出品かがわかるものだけ。賞の名前の大部分か、賞の記号（A賞・Last賞など）と賞の名前の一部が入っていること（2026-12-28）。
   // くじの名前だけの出品（「Happyくじ『Sanrio characters PUNKS Party』」3,000円）が、ステッカーの賞の相場に入っていた。

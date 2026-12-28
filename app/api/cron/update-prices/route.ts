@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { resaleBaseTitle } from '../../../lib/resale'
 import { todayJst, weekdayOf } from '../../../lib/jst'
-import { buildHappyKeywords, buildKeywords, extractItemName, happyKujiWords, isRelevant, isSingleHappyListing, isSingleItemListing } from '../../../lib/priceMatch'
+import { buildHappyKeywords, buildKeywords, extractItemName, happyKujiWords, isRelevant, isSingleHappyListing, isSingleItemListing, type SiblingPrize } from '../../../lib/priceMatch'
 import { happyItemName } from '../../../lib/searchKeyword'
 import { TOP_GRADES } from '../../../lib/oldKuji'
 import { HAPPY_BRAND } from '../../../lib/otherKuji'
@@ -132,6 +132,7 @@ type ProcessResult = { status: 'updated_peak' | 'recorded' | 'no_data' | 'fetch_
 async function processPrize(
   prize: { id: number; name: string; grade: string; kuji_id: number; auction_price_peak: number | null },
   kujiTitleMap: Record<number, string>,
+  siblingMap: Record<number, SiblingPrize[]>,
   todayStr: string,
   nowIso: string,
   run: YahooRun,
@@ -140,7 +141,8 @@ async function processPrize(
   const keywords = buildKeywords(prize.name, kujiTitle, prize.grade)
   const grade = prize.grade ?? ''
   const itemName = extractItemName(prize.name)
-  const accept = (title: string) => isSingleItemListing(title, grade, itemName)
+  const ctx = { siblings: siblingMap[prize.kuji_id] ?? [], kujiTitle }
+  const accept = (title: string) => isSingleItemListing(title, grade, itemName, ctx)
 
   let currentPrice: number | null = null
   let fetchFailed = false
@@ -236,6 +238,18 @@ async function processHappyBatch(prizes: HappyPrize[], kujiMap: Record<number, H
 
 // ─── 並列バッチ処理 ──────────────────────────────────────────────────────────
 
+// 同じくじの賞（等級と賞の名前）。出品がどの賞のものかを、ほかの賞とくらべて確かめるのに使う（2026-12-28）。
+// 読めなかったときは空のまま（くらべないだけで、相場は取れる）
+async function loadSiblings(kujiIds: number[]): Promise<Record<number, SiblingPrize[]>> {
+  const map: Record<number, SiblingPrize[]> = {}
+  const ids = [...new Set(kujiIds)]
+  for (let i = 0; i < ids.length; i += 50) {
+    const { data } = await supabase.from('prizes').select('kuji_id, grade, name').in('kuji_id', ids.slice(i, i + 50))
+    for (const p of data ?? []) (map[p.kuji_id] ??= []).push({ grade: p.grade ?? '', itemName: extractItemName(p.name) })
+  }
+  return map
+}
+
 async function processBatch(
   prizes: Array<{ id: number; name: string; grade: string; kuji_id: number; auction_price_peak: number | null }>,
   kujiTitleMap: Record<number, string>,
@@ -246,10 +260,11 @@ async function processBatch(
   let peakUpdated = 0
   let historyErrors = 0
   let firstHistoryError: string | null = null
+  const siblingMap = await loadSiblings(prizes.map(p => p.kuji_id))
   for (let i = 0; i < prizes.length; i += CONCURRENCY) {
     const chunk = prizes.slice(i, i + CONCURRENCY)
     const results = await Promise.allSettled(
-      chunk.map(p => processPrize(p, kujiTitleMap, todayStr, nowIso, run))
+      chunk.map(p => processPrize(p, kujiTitleMap, siblingMap, todayStr, nowIso, run))
     )
     for (const r of results) {
       if (r.status !== 'fulfilled') continue
