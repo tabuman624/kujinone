@@ -1,0 +1,30 @@
+name: ヤフオクの取得の試し（読むだけ）
+
+# 毎晩の落札の取得（Vercel の update-prices）を Actions に移す前に、Actions から弾かれないかを確かめる（2026-12-30）。
+# 賞の相場は書かない。結果のまとめだけを cron_runs に1行残す（scripts/yahoo-probe.mts）。
+# このファイルか scripts/yahoo-probe.mts を push したときに1回動く。手動でも動かせる。
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/yahoo-probe.yml'
+      - 'scripts/yahoo-probe.mts'
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: 1件ずつ2秒空けて、発売30日以内の賞の落札を取りに行く
+        env:
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: npx -y tsx@4.22.3 scripts/yahoo-probe.mts
