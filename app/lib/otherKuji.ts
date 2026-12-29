@@ -1,5 +1,6 @@
 import { supabase } from './supabase'
 import { todayJst } from './jst'
+import { HAPPY_BRAND } from './brands'
 import type { CalendarKuji } from './ics'
 
 // 一番くじ以外のくじ（まずは Happyくじ、2026-12-27）。
@@ -10,7 +11,7 @@ import type { CalendarKuji } from './ics'
 // 出すのは、くじのページ（/happy/[slug]）、発売スケジュールの「Happyくじ」の枠、作品ページの枠、サイトマップ、カレンダー。
 // 仕組みは、できるだけ一番くじと同じにする（2026-12-27 オーナー）。違うところは、わざと分けているもの（表・集計）だけ。
 
-export const HAPPY_BRAND = 'happy'
+export { HAPPY_BRAND } from './brands'
 export const HAPPY_LABEL = 'Happyくじ'
 export const HAPPY_MAKER = 'サニーサイドアップ'
 

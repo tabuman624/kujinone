@@ -1,0 +1,49 @@
+name: 毎晩の落札の相場の取得
+
+# 2026-12-30 に Vercel の Cron（vercel.json）から移した。Vercel から5件同時に取りに行くと、
+# 毎晩約50賞でヤフオクに弾かれて止まっていたため。ここでは1件ずつ2秒空ける（scripts/update-prices.mts）。
+# 結果は cron_runs に1行残る。途中でやめた夜は失敗で終わり、GitHub からメールが届く。
+on:
+  schedule:
+    # 20:17 JST。Actions の予定は混むと数時間遅れる（スクレイピングは10時の予定が14〜16時台）。
+    # 毎時0分は特に混むので、ずらしてある
+    - cron: '17 11 * * *'
+  workflow_dispatch:
+
+jobs:
+  update-prices:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: パッケージインストール
+        run: npm ci
+
+      - name: 落札の相場を取り直す（1件ずつ2秒空ける）
+        env:
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: npx tsx scripts/update-prices.mts
+
+      # 相場の変化は、毎日0時台の revalidate-changed（Vercel の Cron）がページに出す。
+      # 遅れて0時を過ぎてから終わった日は、その実行に間に合っていないので、ここで呼ぶ（翌日の0時まで待たない）。
+      - name: 0時の更新に間に合わなかったら、ページを更新する
+        if: ${{ !cancelled() }}
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          hour=$(TZ=Asia/Tokyo date +%-H)
+          if [ "$hour" -lt 12 ]; then
+            curl --fail-with-body -sS --max-time 120 \
+              -H "Authorization: Bearer ${CRON_SECRET}" \
+              "https://kujinone.com/api/cron/revalidate-changed"
+          else
+            echo "0時の更新で反映されるので、ここでは呼ばない（${hour}時台に終了）"
+          fi
