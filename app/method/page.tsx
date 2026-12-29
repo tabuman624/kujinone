@@ -188,9 +188,21 @@ export default async function MethodPage() {
                 <span>土曜日に、少しずつ順番に</span>
               </span>
             </div>
+            <div className="kj-vtl__stage">
+              <span className="kj-vtl__when">91日〜</span>
+              <span className="kj-vtl__items">
+                <span>月に1回ほど、上位の賞</span>
+              </span>
+            </div>
           </div>
           <figcaption>日数は、発売日から数えています。</figcaption>
         </div>
+        <Lines
+          lines={[
+            '上位の賞は、A〜C賞とラストワン賞です。',
+            'この30日に見られたくじに限ります。',
+          ]}
+        />
         <Lines
           lines={[
             'よく見られているくじは、別の枠です。',

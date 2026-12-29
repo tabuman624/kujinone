@@ -4,7 +4,7 @@ import { X_HANDLE, X_URL } from '../lib/siteMeta'
 
 export const metadata: Metadata = {
   title: 'このサイトについて',
-  description: '引くたびにメルカリで後悔する。それでもやめられない。そんな経験から生まれた期待値計算ツールです。',
+  description: '目当ての賞が出ず、最後はメルカリで買う。そんな失敗から作った、一番くじの期待値計算ツールです。',
   alternates: { canonical: '/about' },
 }
 
@@ -20,10 +20,18 @@ export default function AboutPage() {
         <section>
           <h2 className="text-base font-black text-stone-800 mb-3">くじのねができるまで</h2>
           <div className="space-y-3">
-            <p>一番くじを引くたびに、帰り道でメルカリを開いていました。</p>
-            <p>「また損した」と思いながら、次の発売日には列に並んでいる。そんなことを繰り返していました。</p>
-            <p>別に後悔したくて引いているわけじゃない。でも引く前に冷静になれるタイミングがなかった。</p>
-            <p>それならせめて、<strong className="text-stone-800">引く前に「平均いくらかかるか」だけでも分かれば</strong>と思って作ったのがくじのねです。</p>
+            <p>
+              一番くじで、失敗が何回かあります。<br />
+              結構な回数を引いても、目当ての賞が出ない。<br />
+              最後は、メルカリで買いました。<br />
+              「最初からこうすればよかったな」と思いながら。
+            </p>
+            <p>
+              引く前に、2つの数字がわかっていたらよかった。<br />
+              <strong className="text-stone-800">目当ての賞まで、平均いくらかかるか。</strong><br />
+              <strong className="text-stone-800">そして、買うときの相場。</strong><br />
+              そう思って作ったのが、くじのねです。
+            </p>
           </div>
         </section>
 
@@ -68,7 +76,7 @@ export default function AboutPage() {
             </li>
             <li className="flex items-start gap-2">
               <span className="text-shu font-bold mt-0.5">•</span>
-              <span><strong className="text-stone-800">中古相場：</strong>ヤフオクの落札価格と、Yahoo!ショッピングの販売価格を、発売後に自動で取得しています（発売から1週間は毎日、その後は間隔をあけて90日まで）。取得日をあわせて表示し、60日以上更新がない値は使いません。</span>
+              <span><strong className="text-stone-800">中古相場：</strong>ヤフオクの落札価格と、Yahoo!ショッピングなどの販売価格を、発売後に自動で取得しています。落札価格は、発売から1週間は毎日、90日までは間隔をあけて取り直す仕組みです。91日をすぎても、見られているくじのA〜C賞とラストワン賞は、月に1回ほど取り直します。販売価格は、計算ページを開いたときにも取り直す形です。取得日をあわせて表示し、60日以上更新がない値は使いません。</span>
             </li>
             <li className="flex items-start gap-2">
               <span className="text-shu font-bold mt-0.5">•</span>
