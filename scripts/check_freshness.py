@@ -78,7 +78,7 @@ def main():
     print(f"相場の記録（price_history）の最新：{recorded}")
     if not recorded or date.fromisoformat(recorded[:10]) < today - timedelta(days=STALE_DAYS):
         problems.append(
-            f"相場の記録が {recorded} で止まっています。Vercel の cron（/api/cron/update-prices）が動いているか確かめてください。"
+            f"相場の記録が {recorded} で止まっています。GitHub Actions の「毎晩の落札の相場の取得」（update-prices.yml）が動いているか確かめてください。"
         )
 
     # 2. 賞の相場の更新
@@ -87,7 +87,7 @@ def main():
     print(f"賞の相場の更新の最新：{newest.astimezone(JST).isoformat() if newest else None}")
     if not newest or newest < now - timedelta(days=STALE_DAYS):
         problems.append(
-            "賞の相場が更新されていません。③の参考価格の取得（fetch_prize_prices.py）と Vercel の update-prices を確かめてください。"
+            "賞の相場が更新されていません。③の販売価格の取得（fetch_prize_prices.py）と、GitHub Actions の「毎晩の落札の相場の取得」（update-prices.yml）を確かめてください。"
         )
 
     # 3. これから発売のくじ

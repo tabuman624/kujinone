@@ -3,13 +3,18 @@
 戦略:
   1. 駿河屋で検索 → 1件目のタイトルが関連していれば採用
   2. 未取得 or 無関係 → Yahoo! ショッピング API でフォールバック
-  3. それでも取得できなければスキップ（翌日再試行）
+  3. それでも取得できなければスキップ（次の番の日に再試行）
 market_price が未設定（NULL）の賞のみ処理するため、毎日実行しても安全。
+
+毎日試すのは、発売から60日以内と、14日以内に発売するくじの賞だけ。ほかは週に1回、くじの番号で曜日を分けて試す
+（2026-12-30）。未設定の賞は約730件あり、全部を毎日試すと約32分かかっていた。半分近くは発売から3か月以上たって、
+毎日試しても見つからない賞だった。リポジトリを非公開にすると、Actions の無料の時間（月2,000分）に収める必要がある。
 """
 import os
 import re
 import unicodedata
 import time
+from datetime import date, datetime, timedelta, timezone
 from statistics import median
 from typing import Optional
 import requests
@@ -34,17 +39,35 @@ PRICE_MIN = 500
 PRICE_MAX = 200_000
 
 
+# 毎日試す範囲（発売日からの日数）。この外の賞は週に1回だけ試す
+JST = timezone(timedelta(hours=9))
+DAILY_PAST_DAYS = 60
+DAILY_AHEAD_DAYS = 14
+
+
 # ─── Supabase ───────────────────────────────────────────────────────────────
 
-def get_kuji_titles() -> dict:
-    """kuji テーブルから id → title のマップを返す"""
+def get_kuji_rows() -> list:
+    """kuji テーブルの id・title・release_at"""
     res = requests.get(
-        f"{SUPABASE_URL}/rest/v1/kuji?select=id,title",
+        f"{SUPABASE_URL}/rest/v1/kuji?select=id,title,release_at",
         headers=SB_HEADERS,
     )
-    if res.status_code != 200:
-        return {}
-    return {row["id"]: row["title"] for row in res.json()}
+    return res.json() if res.status_code == 200 else []
+
+
+def pick_today(prizes: list, release_dates: dict, today: date) -> list:
+    """今日試す賞。発売から60日以内・14日以内に発売・発売日なしは毎日、ほかは kuji_id を7で割った余りが今日の曜日のときだけ"""
+    picked = []
+    for p in prizes:
+        ra = release_dates.get(p["kuji_id"])
+        if not ra:
+            picked.append(p)
+            continue
+        days = (today - date.fromisoformat(ra[:10])).days
+        if -DAILY_AHEAD_DAYS <= days <= DAILY_PAST_DAYS or p["kuji_id"] % 7 == today.weekday():
+            picked.append(p)
+    return picked
 
 
 def get_unpriced_prizes():
@@ -299,9 +322,12 @@ def fetch_yahoo_price(keyword: str, grade: str, item_name: str, ctx: dict) -> Op
 # ─── メイン ──────────────────────────────────────────────────────────────────
 
 def main():
-    kuji_titles = get_kuji_titles()
-    prizes = get_unpriced_prizes()
-    print(f"market_price 未設定の賞: {len(prizes)}件")
+    kuji_rows = get_kuji_rows()
+    kuji_titles = {row["id"]: row["title"] for row in kuji_rows}
+    release_dates = {row["id"]: row.get("release_at") for row in kuji_rows}
+    unpriced = get_unpriced_prizes()
+    prizes = pick_today(unpriced, release_dates, datetime.now(JST).date())
+    print(f"market_price 未設定の賞: {len(unpriced)}件（今日試すのは {len(prizes)}件）")
 
     if not prizes:
         print("処理対象なし。終了します。")
