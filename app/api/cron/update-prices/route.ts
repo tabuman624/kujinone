@@ -61,19 +61,30 @@ type YahooRun = {
   consecutiveErrors: number
   stopped: boolean
   skipped: number
+  // 何件目・始めてから何ミリ秒で止まったか、最初の数件のエラーの中身（2026-12-30、cron_runs に残す）
+  startedAt: number
+  stoppedAt: { requests: number; elapsedMs: number } | null
+  errorSamples: { n: number; ms: number; reason: string; detail?: string }[]
 }
 
+const YAHOO_ERROR_SAMPLES = 5
+
 function newYahooRun(): YahooRun {
-  return { requests: 0, ok: 0, noMatch: 0, errors: {}, consecutiveErrors: 0, stopped: false, skipped: 0 }
+  return { requests: 0, ok: 0, noMatch: 0, errors: {}, consecutiveErrors: 0, stopped: false, skipped: 0, startedAt: Date.now(), stoppedAt: null, errorSamples: [] }
 }
 
 // ok＝値が取れた、no_match＝ページは返ったが合う出品が無かった、error＝取りに行けなかった（理由つき）
 type AuctionResult = { kind: 'ok'; price: number } | { kind: 'no_match' } | { kind: 'error'; reason: string }
 
-function recordError(run: YahooRun, reason: string): AuctionResult {
+function recordError(run: YahooRun, reason: string, detail?: string): AuctionResult {
   run.errors[reason] = (run.errors[reason] ?? 0) + 1
   run.consecutiveErrors++
-  if (run.consecutiveErrors >= YAHOO_STOP_AFTER_ERRORS) run.stopped = true
+  const elapsedMs = Date.now() - run.startedAt
+  if (run.errorSamples.length < YAHOO_ERROR_SAMPLES) run.errorSamples.push({ n: run.requests, ms: elapsedMs, reason, ...(detail ? { detail } : {}) })
+  if (run.consecutiveErrors >= YAHOO_STOP_AFTER_ERRORS && !run.stopped) {
+    run.stopped = true
+    run.stoppedAt = { requests: run.requests, elapsedMs }
+  }
   return { kind: 'error', reason }
 }
 
@@ -97,11 +108,17 @@ async function fetchAuctionMedian(keyword: string, accept: (title: string) => bo
         signal: AbortSignal.timeout(YAHOO_TIMEOUT_MS),
       }
     )
-    if (!res.ok) return recordError(run, `http_${res.status}`)
+    if (!res.ok) {
+      const retryAfter = res.headers.get('retry-after')
+      return recordError(run, `http_${res.status}`, retryAfter ? `retry-after ${retryAfter}` : undefined)
+    }
     const html = await res.text()
     const nextDataMatch = html.match(/<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/)
-    // 検索結果のページの形ではない（混雑時の案内や確認のページなど）
-    if (!nextDataMatch) return recordError(run, 'no_next_data')
+    // 検索結果のページの形ではない（混雑時の案内や確認のページなど）。どんなページだったかを、題名と長さで残す
+    if (!nextDataMatch) {
+      const pageTitle = html.match(/<title[^>]*>([^<]*)<\/title>/)?.[1]?.trim().slice(0, 80) ?? ''
+      return recordError(run, 'no_next_data', `title=${pageTitle} len=${html.length}`)
+    }
     const nextData = JSON.parse(nextDataMatch[1])
     const items: Array<{ price?: number; title?: string }> =
       nextData?.props?.pageProps?.initialState?.search?.items?.listing?.items ?? []
@@ -121,7 +138,8 @@ async function fetchAuctionMedian(keyword: string, accept: (title: string) => bo
     return { kind: 'ok', price: calcMedian(prices) }
   } catch (e) {
     const name = e instanceof Error ? e.name : ''
-    return recordError(run, name === 'TimeoutError' || name === 'AbortError' ? 'timeout' : 'exception')
+    const isTimeout = name === 'TimeoutError' || name === 'AbortError'
+    return recordError(run, isTimeout ? 'timeout' : 'exception', isTimeout ? undefined : (e instanceof Error ? e.message : String(e)).slice(0, 80))
   }
 }
 
@@ -296,6 +314,19 @@ async function snapshotKujiViews(todayStr: string): Promise<{ snapshotted: numbe
     return { snapshotted: 0, error: error.message }
   }
   return { snapshotted: rows.length, error: null }
+}
+
+// ─── 毎晩の結果を残す ─────────────────────────────────────────────────────────
+// Vercel の Hobby ではログが1時間で消え、ヤフオクで取れなかった理由を後から確かめられなかった（2026-12-30）。
+// 結果の JSON を cron_runs に1行ずつ残す。表が無いときや書けなかったときは、ログに出すだけで、ほかの処理は止めない。
+
+async function saveRunSummary(job: string, summary: Record<string, unknown>): Promise<string | null> {
+  const { error } = await supabase.from('cron_runs').insert({ job, summary })
+  if (error) {
+    console.error('cron_runs insert failed:', error.message)
+    return error.message
+  }
+  return null
 }
 
 // ─── Route Handler ──────────────────────────────────────────────────────────
@@ -609,11 +640,17 @@ export async function GET(req: Request) {
     errors: yahoo.errors,
     stopped: yahoo.stopped,
     skipped: yahoo.skipped,
+    stoppedAt: yahoo.stoppedAt,
+    errorSamples: yahoo.errorSamples,
   }
   if (yahoo.stopped || Object.keys(yahoo.errors).length > 0) {
     console.error('update-prices: ヤフオクに取りに行けないことがありました:', JSON.stringify(yahooSummary))
   }
-  console.log('update-prices:', JSON.stringify({ date: todayStr, ...stats, yahoo: yahooSummary }))
+  const durationMs = Date.now() - yahoo.startedAt
+  console.log('update-prices:', JSON.stringify({ date: todayStr, ...stats, durationMs, yahoo: yahooSummary }))
+  const runSaveError = await saveRunSummary('update-prices', {
+    date: todayStr, isSaturday, ...stats, durationMs, viewSnapshotted: viewSnapshot.snapshotted, viewSnapshotError: viewSnapshot.error, yahoo: yahooSummary,
+  })
 
   return NextResponse.json({
     date: todayStr,
@@ -629,6 +666,8 @@ export async function GET(req: Request) {
     historyErrors: stats.historyErrors,
     viewSnapshotted: viewSnapshot.snapshotted,
     viewSnapshotError: viewSnapshot.error,
+    durationMs,
+    runSaveError,
     yahoo: yahooSummary,
   })
 }
